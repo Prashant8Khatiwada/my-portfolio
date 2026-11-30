@@ -56,6 +56,22 @@ const projects = [
     stack: "Next.js, React, TypeScript, Tailwind CSS, Zustand, React Query, Zod, shadcn/ui",
   },
   {
+    title: "BenchUp — Career Platform for Skilled Trades",
+    bullets: [
+      "Built the frontend of a career platform for skilled-trades workers and veterans — 61 routes covering resume building with DOCX/PDF export, AI voice/video mock interviews, job search, and offer evaluation.",
+    ],
+    url: "benchup.ai",
+    stack: "Next.js, React, TypeScript, Tailwind CSS, TanStack Query, Zustand, Zod, Daily.co, AWS Amplify",
+  },
+  {
+    title: "Gorkha Kagaj — Bilingual News Portal",
+    bullets: [
+      "Built and self-hosted a full-stack Nepali/English news portal with a newsroom CMS, drag-and-drop homepage, reels, and one-click publishing to Facebook and Instagram via the Meta Graph API.",
+    ],
+    url: "gorkhakagaj.com/np",
+    stack: "Next.js, TypeScript, PostgreSQL, Prisma, NextAuth, TipTap, Backblaze B2 (S3), Nginx, PM2",
+  },
+  {
     title: "RunMyCrewLive — Visual Workflow Builder",
     bullets: [
       "Built a node-based workflow builder with live expression bindings and a real-time execution inspector; implemented a Claude-powered AI chat panel for configuring automated agents.",
