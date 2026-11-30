@@ -1,75 +1,42 @@
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { FileText, Download, Eye, ChevronDown, ChevronUp } from "lucide-react";
-import { PDFViewer } from "@react-pdf/renderer";
-import CVPdfDocument from "./CVPdfDocument";
+import { PDFViewer, pdf } from "@react-pdf/renderer";
+import CVPdfDocument, { loadCvFonts } from "./CVPdfDocument";
+import { CV_PRESETS } from "./cvPresets";
 
-// ─── Print styles injected once into <head> ───────────────────────────────────
-const PRINT_CSS = `
-@media print {
-  body * { visibility: hidden !important; }
-  #cv-printable, #cv-printable * { visibility: visible !important; }
-  
-  /* Reset all layouts and constraints for clean printing */
-  html, body, #root, main, div, section {
-    position: static !important;
-    overflow: visible !important;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    border: none !important;
-    box-shadow: none !important;
-    display: block !important;
-  }
-  
-  #cv-printable {
-    display: block !important;
-    position: absolute !important;
-    left: 0 !important;
-    top: 0 !important;
-    width: 100% !important;
-    padding: 0.6in 0.7in !important;
-    background: #fff !important;
-  }
-  @page { margin: 0; size: A4; }
-  .cv-section {
-    page-break-inside: avoid !important;
-    break-inside: avoid !important;
-  }
+const SECTIONS = [
+  ["profile", "Profile"],
+  ["experience", "Professional Experience"],
+  ["projects", "Key Projects"],
+  ["education", "Education"],
+  ["skills", "Core Skills"],
+  ["languages", "Languages"],
+];
+
+const byOrder = (a, b) => (a.display_order ?? 0) - (b.display_order ?? 0);
+const toLines = (text) => (text || "").split("\n").map((l) => l.replace(/^[\s•●*-]+/, "").trim()).filter(Boolean);
+
+// Same layout, filled from the admin-managed tables (keeps contact, education and languages from the presets).
+function fromPortfolio({ profile, timeline, projects, skills }) {
+  const base = CV_PRESETS.midFullstack;
+  const groups = {};
+  [...skills].sort(byOrder).forEach((sk) => (groups[sk.category || "Other"] ||= []).push(sk.name));
+  return {
+    ...base,
+    fileName: "Prashant_Khatiwada_CV.pdf",
+    title: profile?.title || base.title,
+    profile: profile?.description || base.profile,
+    experience: timeline.filter((t) => t.type === "work").sort(byOrder)
+      .map((t) => ({ role: t.title, company: t.company, dates: t.year, bullets: toLines(t.description) })),
+    projects: projects.filter((p) => p.featured).sort(byOrder).map((p) => ({
+      title: p.title,
+      bullets: toLines(p.description),
+      url: p.live_url?.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""),
+      stack: (p.tags || []).join(", "),
+    })),
+    skills: Object.entries(groups).map(([label, names]) => ({ label, text: names.join(", ") })),
+  };
 }
-`;
-
-const TEMPLATES = {
-  classic: {
-    label: "Classic",
-    accent: "#000000",
-    headingBorder: "2px solid #000000",
-    fontFamily: '"Times New Roman", Georgia, serif',
-    nameFontSize: "26px",
-    nameColor: "#000000",
-    lineHeight: 1.5,
-  },
-  professional: {
-    label: "Professional",
-    accent: "#1a56db",
-    headingBorder: "1.5px solid #1a56db",
-    fontFamily: "Arial, Helvetica, sans-serif",
-    nameFontSize: "26px",
-    nameColor: "#1a56db",
-    lineHeight: 1.5,
-  },
-  minimal: {
-    label: "Minimal",
-    accent: "#374151",
-    headingBorder: "1px solid #d1d5db",
-    fontFamily: "Arial, Helvetica, sans-serif",
-    nameFontSize: "28px",
-    nameColor: "#111827",
-    lineHeight: 1.6,
-  },
-};
-
 
 function Toggle({ label, checked, onChange }) {
   return (
@@ -105,42 +72,41 @@ function SettingsSection({ title, children, defaultOpen = true }) {
   );
 }
 
-export default function CVTab({ profile, skills = [], timeline = [], projects = [], services = [] }) {
-  React.useEffect(() => {
-    if (document.getElementById("cv-print-styles")) return;
-    const style = document.createElement("style");
-    style.id = "cv-print-styles";
-    style.textContent = PRINT_CSS;
-    document.head.appendChild(style);
-    return () => {
-      const el = document.getElementById("cv-print-styles");
-      if (el) el.remove();
-    };
+const ROLES = [...Object.entries(CV_PRESETS).map(([key, p]) => [key, p.label]), ["portfolio", "From portfolio data"]];
+
+export default function CVTab({ profile, skills = [], timeline = [], projects = [] }) {
+  const [role, setRole] = useState("frontend");
+  const [sections, setSections] = useState({});
+  const [titleOverride, setTitleOverride] = useState("");
+  const [profileOverride, setProfileOverride] = useState("");
+  const [fontState, setFontState] = useState("loading");
+  const [downloading, setDownloading] = useState(false);
+
+  useEffect(() => {
+    loadCvFonts().then(() => setFontState("ready"), () => setFontState("error"));
   }, []);
 
-  const [template, setTemplate] = useState("professional");
-  const [options, setOptions] = useState({
-    showTitle: true,
-    showSummary: true,
-    showSkills: true,
-    showExperience: true,
-    showProjects: true,
-    showEducation: true,
-    showServices: false,
-    showLanguages: true,
-    featuredOnly: true,
-    jobTitleOverride: "Fullstack Developer",
-    phone: "+977  9762713987",
-    location: "Kathmandu, Nepal",
-    portfolioUrl: "khatiwadaprashant.com.np",
-    emailOverride: "prashantkhatiwada554@gmail.com",
-    summaryOverride: "",
-  });
+  const cv = useMemo(() => {
+    const base = role === "portfolio" ? fromPortfolio({ profile, timeline, projects, skills }) : CV_PRESETS[role];
+    return { ...base, title: titleOverride || base.title, profile: profileOverride || base.profile };
+  }, [role, profile, timeline, projects, skills, titleOverride, profileOverride]);
 
-  const setOpt = (key, val) => setOptions((o) => ({ ...o, [key]: val }));
+  const download = async () => {
+    setDownloading(true);
+    try {
+      const blob = await pdf(<CVPdfDocument cv={cv} sections={sections} />).toBlob();
+      const url = URL.createObjectURL(blob);
+      const a = Object.assign(document.createElement("a"), { href: url, download: cv.fileName });
+      a.click();
+      URL.revokeObjectURL(url);
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   const inputCls =
     "w-full bg-muted/40 border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/50 outline-none focus:ring-2 focus:ring-primary/20 transition-all";
+  const labelCls = "text-[10px] uppercase tracking-widest font-semibold text-muted-foreground/60 mb-1 block";
 
   return (
     <div className="flex flex-col lg:flex-row gap-6 lg:h-[calc(100vh-140px)] lg:overflow-hidden">
@@ -155,120 +121,71 @@ export default function CVTab({ profile, skills = [], timeline = [], projects = 
             <p className="text-[10px] text-muted-foreground/60">ATS-optimised resume</p>
           </div>
           <button
-            onClick={() => window.print()}
-            className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-all shadow-sm"
+            onClick={download}
+            disabled={fontState !== "ready" || downloading}
+            className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-all shadow-sm disabled:opacity-50"
           >
-            <Download className="w-3 h-3" /> PDF
+            <Download className="w-3 h-3" /> {downloading ? "Saving…" : "PDF"}
           </button>
         </div>
 
-        {/* Template picker */}
-        <SettingsSection title="Template">
-          <div className="grid grid-cols-3 gap-2 pt-2">
-            {Object.entries(TEMPLATES).map(([key, tmpl]) => (
+        <SettingsSection title="Target role">
+          <div className="grid grid-cols-2 gap-2 pt-2">
+            {ROLES.map(([key, label]) => (
               <button
                 key={key}
                 type="button"
-                onClick={() => setTemplate(key)}
+                onClick={() => setRole(key)}
                 className={`py-2 px-1 rounded-lg border text-xs font-semibold transition-all ${
-                  template === key
-                    ? "border-primary bg-primary/10 text-primary"
-                    : "border-border bg-muted/40 text-muted-foreground hover:bg-muted"
+                  role === key ? "border-primary bg-primary/10 text-primary" : "border-border bg-muted/40 text-muted-foreground hover:bg-muted"
                 }`}
               >
-                {tmpl.label}
+                {label}
               </button>
             ))}
           </div>
-        </SettingsSection>
-
-        {/* Sections */}
-        <SettingsSection title="Sections">
-          <Toggle label="Professional Title" checked={options.showTitle} onChange={(v) => setOpt("showTitle", v)} />
-          <Toggle label="Professional Summary" checked={options.showSummary} onChange={(v) => setOpt("showSummary", v)} />
-          <Toggle label="Technical Skills" checked={options.showSkills} onChange={(v) => setOpt("showSkills", v)} />
-          <Toggle label="Experience" checked={options.showExperience} onChange={(v) => setOpt("showExperience", v)} />
-          <Toggle label="Projects" checked={options.showProjects} onChange={(v) => setOpt("showProjects", v)} />
-          <Toggle label="Education" checked={options.showEducation} onChange={(v) => setOpt("showEducation", v)} />
-          <Toggle label="Languages" checked={options.showLanguages} onChange={(v) => setOpt("showLanguages", v)} />
-          <Toggle label="Areas of Expertise" checked={options.showServices} onChange={(v) => setOpt("showServices", v)} />
-        </SettingsSection>
-
-        {/* Projects filter */}
-        <SettingsSection title="Projects Filter">
-          <Toggle label="Featured projects only" checked={options.featuredOnly} onChange={(v) => setOpt("featuredOnly", v)} />
-          <p className="text-[10px] text-muted-foreground/50 pt-1">
-            {options.featuredOnly
-              ? `Showing ${projects.filter((p) => p.featured).length} featured`
-              : `Showing all ${projects.length} projects`}
+          <p className="text-[10px] text-muted-foreground/50 pt-2">
+            {role === "portfolio" ? "Experience, featured projects and skills from the admin tables." : `Content from ${cv.fileName}. Edit it in cvPresets.js.`}
           </p>
         </SettingsSection>
 
-        {/* Overrides */}
-        <SettingsSection title="Overrides" defaultOpen={true}>
+        <SettingsSection title="Sections">
+          {SECTIONS.map(([key, label]) => (
+            <Toggle key={key} label={label} checked={sections[key] !== false} onChange={(v) => setSections((s) => ({ ...s, [key]: v }))} />
+          ))}
+        </SettingsSection>
+
+        <SettingsSection title="Tailor for a job post">
           <div className="space-y-3 pt-1">
             <div>
-              <label className="text-[10px] uppercase tracking-widest font-semibold text-muted-foreground/60 mb-1 block">Job Title Override</label>
-              <input className={inputCls} type="text" placeholder={profile?.title || "Fullstack Developer"} value={options.jobTitleOverride} onChange={(e) => setOpt("jobTitleOverride", e.target.value)} />
+              <label className={labelCls}>Title override</label>
+              <input className={inputCls} type="text" placeholder={cv.title} value={titleOverride} onChange={(e) => setTitleOverride(e.target.value)} />
             </div>
             <div>
-              <label className="text-[10px] uppercase tracking-widest font-semibold text-muted-foreground/60 mb-1 block">Email Override</label>
-              <input className={inputCls} type="email" placeholder="prashantkhatiwada554@gmail.com" value={options.emailOverride} onChange={(e) => setOpt("emailOverride", e.target.value)} />
-            </div>
-            <div>
-              <label className="text-[10px] uppercase tracking-widest font-semibold text-muted-foreground/60 mb-1 block">Phone Number</label>
-              <input className={inputCls} type="text" placeholder="+977 9800000000" value={options.phone} onChange={(e) => setOpt("phone", e.target.value)} />
-            </div>
-            <div>
-              <label className="text-[10px] uppercase tracking-widest font-semibold text-muted-foreground/60 mb-1 block">Location</label>
-              <input className={inputCls} type="text" placeholder="Kathmandu, Nepal" value={options.location} onChange={(e) => setOpt("location", e.target.value)} />
-            </div>
-            <div>
-              <label className="text-[10px] uppercase tracking-widest font-semibold text-muted-foreground/60 mb-1 block">Portfolio URL</label>
-              <input className={inputCls} type="text" placeholder="khatiwadaprashant.com.np" value={options.portfolioUrl} onChange={(e) => setOpt("portfolioUrl", e.target.value)} />
-            </div>
-            <div>
-              <label className="text-[10px] uppercase tracking-widest font-semibold text-muted-foreground/60 mb-1 block">Professional Summary Override</label>
-              <textarea className="w-full bg-muted/40 border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/50 outline-none focus:ring-2 focus:ring-primary/20 transition-all resize-none" rows={4} placeholder="Type custom professional summary here..." value={options.summaryOverride} onChange={(e) => setOpt("summaryOverride", e.target.value)} />
+              <label className={labelCls}>Profile override</label>
+              <textarea className={`${inputCls} resize-none`} rows={5} placeholder="Leave empty to use the role's profile" value={profileOverride} onChange={(e) => setProfileOverride(e.target.value)} />
             </div>
           </div>
         </SettingsSection>
-
-        {/* ATS Tips */}
-        <div className="rounded-xl border border-emerald-500/15 bg-emerald-500/5 p-4 space-y-2">
-          <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-            <Eye className="w-3 h-3" /> ATS Compliance ✓
-          </p>
-          <ul className="space-y-1">
-            {["Single-column layout", "Standard section headings", "Bullet points for roles", "No images in output", "System-safe fonts only"].map((tip) => (
-              <li key={tip} className="text-[10px] text-muted-foreground flex items-start gap-1.5">
-                <span className="text-emerald-500 mt-0.5 flex-shrink-0">✓</span> {tip}
-              </li>
-            ))}
-          </ul>
-        </div>
       </div>
 
-      {/* CV Preview */}
+      {/* Preview */}
       <div className="flex-1 min-w-0 lg:h-full flex flex-col">
-        <div className="flex items-center justify-between gap-3 pb-3 border-b border-border mb-5 bg-background/80 backdrop-blur-sm w-full px-1">
+        <div className="flex items-center justify-between gap-3 pb-3 border-b border-border mb-5 w-full px-1">
           <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-            <Eye className="w-3.5 h-3.5" /> Live Preview — PDF Mode
+            <Eye className="w-3.5 h-3.5" /> Live Preview — {cv.fileName}
           </p>
         </div>
-
-        <div className="flex-1 w-full rounded-xl overflow-hidden border border-border shadow-2xl min-h-[600px] bg-card">
-          <PDFViewer width="100%" height="100%" style={{ border: "none" }}>
-            <CVPdfDocument
-              profile={profile}
-              skills={skills}
-              timeline={timeline}
-              projects={projects}
-              services={services}
-              options={options}
-              template={template}
-            />
-          </PDFViewer>
+        <div className="flex-1 w-full rounded-xl overflow-hidden border border-border shadow-2xl min-h-[600px] bg-card flex items-center justify-center">
+          {fontState === "ready" ? (
+            <PDFViewer width="100%" height="100%" style={{ border: "none" }}>
+              <CVPdfDocument cv={cv} sections={sections} />
+            </PDFViewer>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {fontState === "error" ? "Could not load fonts from /fonts. Check public/fonts is deployed." : "Loading fonts…"}
+            </p>
+          )}
         </div>
       </div>
     </div>
