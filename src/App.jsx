@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { ThemeProvider } from "./context/ThemeContext";
 import BottomNav from "./components/mvp/BottomNav";
 import ThemeToggle from "./components/mvp/ThemeToggle";
 import Hero from "./components/mvp/Hero";

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Briefcase } from "lucide-react";
 import {
-  adminCard, adminInput, adminTextarea, adminSelect, adminPrimaryBtn, adminSecondaryBtn, adminLabel,
+  adminCard, adminInput, adminSelect, adminPrimaryBtn, adminSecondaryBtn, adminLabel,
   JsonAssistantPanel, AdminPanelHeader, EditBtn, DeleteBtn,
 } from "./adminUI.jsx";
 

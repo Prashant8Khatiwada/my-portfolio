@@ -1,8 +1,8 @@
 import React, { useState, useRef, useEffect } from "react";
 import { FolderKanban, ExternalLink, Github } from "lucide-react";
 import {
-  adminCard, adminInput, adminTextarea, adminPrimaryBtn, adminSecondaryBtn, adminLabel,
-  JsonAssistantPanel, AdminPanelHeader, EditBtn, DeleteBtn,
+  adminCard, adminInput, adminPrimaryBtn, adminSecondaryBtn, adminLabel,
+  AdminPanelHeader, EditBtn, DeleteBtn,
 } from "./adminUI.jsx";
 
 export default function ProjectsTab({
