@@ -125,6 +125,12 @@ html:has(.site) {
   --fill: var(--deep-ink);
   --on-fill: var(--deep);
 }
+@media (max-width: 1023px) {
+  .site .hero-button {
+    --fill: var(--pop);
+    --on-fill: #171b2e;
+  }
+}
 .dark .site .button {
   --fill: var(--pop);
   --on-fill: #131316;
@@ -462,6 +468,14 @@ html:has(.site)::view-transition-new(root) {
   color: var(--pop);
 }
 
+/* Short phone screens, mostly a browser's bars taking their share. */
+@media (max-width: 1023px) and (max-height: 760px) {
+  .hero-note,
+  .feature-text li:nth-child(n + 3) {
+    display: none;
+  }
+}
+
 /* A section that arrives as a curve and flattens as it comes up. */
 .swell {
   margin-top: -14vw;
@@ -570,7 +584,7 @@ html:has(.site)::view-transition-new(root) {
 
 /* The ring of screens is level: it only ever turns about its upright axis. */
 .stage {
-  --w: min(80vw, 56svh);
+  container-type: size;
   flex: 1;
   min-height: 0;
   display: grid;
@@ -578,6 +592,7 @@ html:has(.site)::view-transition-new(root) {
   perspective: 1500px;
 }
 .ring {
+  --w: min(80vw, 124cqh); /* as big as the free height allows */
   position: relative;
   width: var(--w);
   aspect-ratio: 1.3;
@@ -596,10 +611,8 @@ html:has(.site)::view-transition-new(root) {
   pointer-events: none;
 }
 @media (min-width: 1024px) {
-  .stage {
-    --w: min(50vw, 68svh);
-  }
   .ring {
+    --w: min(50vw, 68svh, 150cqh);
     aspect-ratio: 1.55;
   }
 }
@@ -728,24 +741,18 @@ html:has(.site)::view-transition-new(root) {
 
 /* Testimonials: one person per screen, side by side. */
 .person {
+  --name-size: min(21vw, 11svh, 88vw / (var(--letters) * 0.66));
   position: relative;
   flex: 0 0 100vw;
   height: 100%;
   overflow: clip;
 }
 .person-name {
-  position: absolute;
-  top: 9svh;
-  left: 1.25rem;
-  font-size: min(21vw, 13svh, 88vw / (var(--letters) * 0.66));
+  font-size: var(--name-size);
   white-space: nowrap;
 }
 .person-photo {
-  position: absolute;
-  left: 1.25rem;
-  right: 1.25rem;
-  top: 17svh;
-  height: 29svh;
+  position: relative;
   overflow: hidden;
   background: var(--hero);
 }
@@ -756,25 +763,40 @@ html:has(.site)::view-transition-new(root) {
   object-position: 50% 15%;
 }
 .person-words {
-  position: absolute;
-  left: 1.25rem;
-  right: 1.25rem;
-  top: 49svh;
   display: grid;
   gap: 1.1rem;
 }
 .person-words blockquote {
-  font-size: min(4.5vw, 2.15svh);
+  font-size: min(4.5vw, 2.4svh);
   font-weight: 600;
   line-height: 1.36;
 }
-@media (min-width: 1024px) {
-  .person-name {
-    top: 11svh;
-    left: 40vw;
-    font-size: min(15vw, 29svh, 57vw / (var(--letters) * 0.66));
+/* Phones stack the three, and the photo takes whatever height the words leave. */
+@media (max-width: 1023px) {
+  .person {
+    display: flex;
+    flex-direction: column;
+    padding: 4rem 1.25rem calc(14vw + 0.5rem); /* the next section curves over the bottom */
   }
   .person-photo {
+    flex: 0 1 38svh;
+    min-height: 0;
+    margin-top: calc(var(--name-size) * 0.14); /* clears the tails of g and y */
+    margin-bottom: 1rem;
+  }
+  .person-words {
+    flex: none;
+  }
+}
+@media (min-width: 1024px) {
+  .person-name {
+    position: absolute;
+    top: 11svh;
+    left: 42.5vw;
+    font-size: min(15vw, 29svh, 54vw / (var(--letters) * 0.66));
+  }
+  .person-photo {
+    position: absolute;
     left: 2.5rem;
     top: 15svh;
     right: auto;
@@ -782,6 +804,7 @@ html:has(.site)::view-transition-new(root) {
     height: 77svh;
   }
   .person-words {
+    position: absolute;
     left: 46vw;
     right: 2.5rem;
     top: 43svh;
@@ -863,7 +886,7 @@ html:has(.site)::view-transition-new(root) {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  font-size: min(68vw, 27svh);
+  font-size: min(68vw, 22.5svh);
   font-weight: 800;
   font-stretch: 106%;
   line-height: 0.8;
@@ -891,7 +914,7 @@ html:has(.site)::view-transition-new(root) {
   display: flex;
   gap: 0.42em;
   padding-inline: 1.25rem;
-  font-size: min(13.5svh, 19vw);
+  font-size: min(9.4svh, 19vw);
   font-weight: 800;
   line-height: 1.02;
   letter-spacing: -0.02em;
@@ -905,6 +928,12 @@ html:has(.site)::view-transition-new(root) {
 }
 .tools span {
   opacity: 0.45;
+}
+
+@media (min-width: 1024px) {
+  .tools {
+    font-size: min(13.5svh, 19vw);
+  }
 }
 
 .sheet {

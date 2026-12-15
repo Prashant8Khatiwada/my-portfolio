@@ -38,8 +38,17 @@ function Feature({ project, flip, onOpen }) {
 
     const box = frame.current;
     const x = wide ? aside * (flip ? -1 : 1) * (48 * vw - box.offsetWidth / 2 - 0.8 * vw) : 0;
-    const y = wide ? 0 : -aside * (box.offsetTop - box.offsetHeight / 2 - 72);
-    box.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${0.82 + 0.18 * between(p, -0.7, 0)})`;
+    let y = 0;
+    let fit = 1;
+    if (!wide) {
+      // Moves up under the bar, and shrinks to whatever height the text leaves free.
+      const top = 68;
+      const free = text.current.offsetTop - top - 14;
+      fit = Math.min(1, free / box.offsetHeight);
+      y = aside * (top + (box.offsetHeight * fit) / 2 - box.offsetTop);
+      fit = 1 + (fit - 1) * aside;
+    }
+    box.style.transform = `translate(-50%, -50%) translate(${x}px, ${y}px) scale(${(0.82 + 0.18 * between(p, -0.7, 0)) * fit})`;
     box.style.setProperty("--read", between(p, 0.05, 1));
 
     const shown = between(p, 0.34, 0.5);
@@ -50,7 +59,7 @@ function Feature({ project, flip, onOpen }) {
 
   return (
     <article ref={article} className="relative h-[270svh]">
-      <div className="sticky top-0 h-[100svh] overflow-hidden">
+      <div className="sticky top-0 h-[100dvh] overflow-hidden">
         <div aria-hidden="true" className="feature-name display">
           <p ref={title} className="text-pop">{project.title}</p>
           <p ref={tagline}>{copy.tagline}</p>
@@ -64,14 +73,14 @@ function Feature({ project, flip, onOpen }) {
           />
         </div>
         <div ref={text} className="feature-text" data-flip={flip || undefined}>
-          <h3 className="display text-4xl lg:text-[min(4.4vw,4.6rem)] text-pop mb-3 lg:mb-6">{project.title}</h3>
-          <p className="text-lg lg:text-[min(1.75vw,1.8rem)] leading-snug font-medium mb-4 lg:mb-7">{projectLine(project)}</p>
-          <ul className="mb-5 lg:mb-9 lg:text-xl">
+          <h3 className="display text-3xl lg:text-[min(4.4vw,4.6rem)] text-pop mb-2 lg:mb-6">{project.title}</h3>
+          <p className="text-lg lg:text-[min(1.75vw,1.8rem)] leading-snug font-medium mb-3 lg:mb-7">{projectLine(project)}</p>
+          <ul className="mb-4 lg:mb-9 lg:text-xl">
             {copy.facts.map((fact) => (
               <li key={fact} className="rule py-1.5 lg:py-2.5">{fact}</li>
             ))}
           </ul>
-          <div className="flex flex-wrap items-center gap-x-7 gap-y-3 text-lg font-bold">
+          <div className="flex flex-wrap items-center gap-x-5 lg:gap-x-7 gap-y-3 text-base lg:text-lg font-bold">
             <button type="button" onClick={() => onOpen(project)} className="button button-hero">How it was built</button>
             {site && (
               <a href={project.live_url} target="_blank" rel="noopener noreferrer" className="link">{site}</a>

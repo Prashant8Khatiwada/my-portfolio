@@ -32,7 +32,7 @@ export default function Skills({ skills, projects, failed, retry }) {
 
   return (
     <section id="skills" ref={wrap} data-tone="deep" aria-labelledby="skills-title" className="relative z-10 -mt-[60svh] h-[260svh] bg-deep text-deep-ink pb-[14vw]">
-      <div className="sticky top-0 h-[100svh] overflow-clip flex flex-col justify-between pt-[11svh] pb-8">
+      <div className="sticky top-0 h-[100dvh] overflow-clip flex flex-col justify-between pt-[4.75rem] lg:pt-[11svh] pb-6 lg:pb-8">
         <h2 id="skills-title" className="px-5 md:px-10 text-xl md:text-2xl font-semibold">
           What I build with. Pick a tool to see where I used it.
         </h2>

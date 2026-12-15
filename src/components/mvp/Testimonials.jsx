@@ -24,7 +24,7 @@ export default function Testimonials({ testimonials }) {
     [...track.current.children].forEach((panel, i) => {
       const off = i - turn;
       const [name, photo] = panel.children;
-      // The name travels further than the photo in front of it, so the two slide past each other.
+      // The name travels further than the photo, so it arrives a little later.
       name.style.transform = `translateX(${off * 55 * vw}px)`;
       photo.firstChild.style.transform = `translateX(${off * -14}%) scale(1.3)`;
       const words = panel.querySelectorAll("blockquote span");
@@ -36,15 +36,15 @@ export default function Testimonials({ testimonials }) {
   return (
     // The section stays mounted while the quotes load, so scrolling is wired up before they arrive.
     <section id="testimonials" ref={wrap} data-tone="ground" aria-labelledby="testimonials-title" style={count ? { height: `${100 + count * 80}svh` } : undefined} className={`relative z-10 bg-ground text-ink ${count ? "swell" : ""}`}>
-      {count > 0 && (<div className="sticky top-0 h-[100svh] overflow-hidden">
+      {count > 0 && (<div className="sticky top-0 h-[100dvh] overflow-hidden">
         <h2 id="testimonials-title" className="sr-only">What people I&rsquo;ve worked with say</h2>
         <ul ref={track} className="flex h-full">
           {testimonials.map((t) => {
             const photo = getTestimonialAvatar(t.name, t.avatar_url);
             const company = /[a-z]/i.test(t.company || "") ? t.company : "";
             return (
-              <li key={t.id} className="person">
-                <p aria-hidden="true" className="display person-name" style={{ "--letters": t.name.split(" ")[0].length }}>{t.name.split(" ")[0]}</p>
+              <li key={t.id} className="person" style={{ "--letters": t.name.split(" ")[0].length }}>
+                <p aria-hidden="true" className="display person-name">{t.name.split(" ")[0]}</p>
                 <div className="person-photo">
                   {photo ? <img src={photo} alt="" loading="lazy" /> : <span />}
                 </div>

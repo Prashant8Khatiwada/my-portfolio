@@ -79,8 +79,8 @@ export default function Drum({ projects, onOpen }) {
   const site = host(project.live_url);
   return (
     <div ref={wrap} style={{ height: `${100 + projects.length * 36}svh` }} className="relative">
-      <div className="sticky top-0 h-[100svh] overflow-hidden flex flex-col pt-[11svh] pb-8 lg:pb-10">
-        <h2 className="display px-5 md:px-10 text-4xl md:text-6xl">And {projects.length} more</h2>
+      <div className="sticky top-0 h-[100dvh] overflow-hidden flex flex-col pt-[4.5rem] lg:pt-[11svh] pb-6 lg:pb-10">
+        <h2 className="display px-5 md:px-10 max-lg:pb-3 text-3xl md:text-6xl">And {projects.length} more</h2>
         <div className="stage">
           <div ref={ring} className="ring">
             {projects.map((p, i) => (
@@ -97,10 +97,10 @@ export default function Drum({ projects, onOpen }) {
         </div>
         <div className="px-5 md:px-10 grid lg:grid-cols-[1fr_auto] gap-x-16 items-end">
           {/* Room for the longest project, so the ring above stays put when the text changes. */}
-          <div key={project.id} className="drum-text flex flex-col justify-end min-h-[16.5rem] md:min-h-0 lg:min-h-[20.25rem] xl:min-h-[14.25rem]">
-            <h3 className="display text-4xl lg:text-[min(3.6rem,6.4svh)] lg:whitespace-nowrap text-pop mb-2 lg:mb-3">{project.title}</h3>
-            <p className="text-lg lg:text-2xl leading-snug font-medium mb-4 max-w-[34em] max-lg:min-h-[3.9em]">{projectLine(project)}</p>
-            <div className="flex flex-wrap items-center gap-x-7 gap-y-3 text-lg font-bold">
+          <div key={project.id} className="drum-text flex flex-col justify-end min-h-[13.5rem] md:min-h-0 lg:min-h-[20.25rem] xl:min-h-[14.25rem]">
+            <h3 className="display text-3xl lg:text-[min(3.6rem,6.4svh)] lg:whitespace-nowrap text-pop mb-2 lg:mb-3">{project.title}</h3>
+            <p className="text-lg lg:text-2xl leading-snug font-medium mb-4 max-w-[34em]">{projectLine(project)}</p>
+            <div className="flex flex-wrap items-center gap-x-5 lg:gap-x-7 gap-y-2 text-base lg:text-lg font-bold">
               <button type="button" onClick={() => onOpen(project)} className="button button-hero">How it was built</button>
               {site && <a href={project.live_url} target="_blank" rel="noopener noreferrer" className="link">{site}</a>}
             </div>

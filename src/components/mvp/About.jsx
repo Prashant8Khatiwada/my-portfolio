@@ -37,7 +37,7 @@ export default function About({ profile }) {
     <section id="about" aria-labelledby="about-title" className="relative z-10">
       <h2 id="about-title" className="sr-only">About me: intern in 2022, senior by 2025</h2>
       <div ref={wrap} data-tone="ground" className="swell relative h-[330svh] bg-ground text-ink">
-        <div className="sticky top-0 h-[100svh] overflow-hidden">
+        <div className="sticky top-0 h-[100dvh] overflow-hidden">
           <div aria-hidden="true" className="display whitespace-nowrap text-[min(21vw,30svh)] lg:text-[min(17vw,34svh)] leading-[0.86] pt-[12svh]">
             <p ref={top} className="w-max">Intern in 2022.</p>
             <p ref={bottom} className="w-max">Senior by 2025.</p>

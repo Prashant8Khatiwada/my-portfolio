@@ -73,7 +73,7 @@ export default function Experience({ timeline, failed, retry }) {
       <h2 id="experience-title" className="sr-only">Where I&rsquo;ve worked</h2>
       {!timeline && <div className="sticky top-[40svh]"><LoadState what="jobs" failed={failed} retry={retry} /></div>}
       {jobs.length > 0 && (
-        <div ref={stage} className="sticky top-0 h-[100svh] overflow-hidden">
+        <div ref={stage} className="sticky top-0 h-[100dvh] overflow-hidden">
           <div ref={year} aria-hidden="true" className="year">
             <span>2</span>
             <span>0</span>
