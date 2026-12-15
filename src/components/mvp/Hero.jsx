@@ -1,5 +1,6 @@
 import React, { useRef } from "react";
 import ME from "../../assets/hero-me.webp";
+import ME_SMALL from "../../assets/hero-me-880.webp";
 import { reword, rewordTitle } from "../../lib/copy";
 import useScrub, { between, prefersStill } from "../../hooks/useScrub";
 import ElasticText from "./ElasticText";
@@ -19,7 +20,7 @@ export default function Hero({ profile }) {
   const title = rewordTitle(profile?.title || "Frontend Developer");
   const description =
     reword(profile?.description) ||
-    "I build the whole product, from the database schema to the last pixel that moves.";
+    "Full stack and frontend developer. I build the whole product in React, Next.js and Node.js, from the database schema to the last pixel that moves.";
   const availability = profile?.availability_status || "Available for freelance work";
 
   useScrub(wrap, (p) => {
@@ -55,7 +56,7 @@ export default function Hero({ profile }) {
         className="sticky top-0 overflow-hidden bg-hero text-hero-ink flex flex-col pt-14 lg:h-[100svh] lg:min-h-[620px]"
       >
         <HeroSky />
-        <h1 className="sr-only">{name}, {title}</h1>
+        <h1 className="sr-only">{name}, {title}: full stack and frontend developer in Kathmandu, Nepal</h1>
         <div ref={letters} className="relative z-[1] px-4 md:px-8 pt-8 md:pt-10 origin-top">
           <div className="hero-name text-name h-[17vw] md:h-[16vw] flex items-center">
             <ElasticText letters={NAME} className="w-full" />
@@ -85,6 +86,8 @@ export default function Hero({ profile }) {
           <img
             ref={photo}
             src={ME}
+            srcSet={`${ME_SMALL} 880w, ${ME} 1200w`}
+            sizes="(min-width: 1024px) 78vh, (min-width: 768px) 620px, 112vw"
             alt={`${name}, in sunglasses and a navy bomber jacket`}
             width="1200"
             height="1200"

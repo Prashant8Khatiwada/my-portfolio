@@ -1,49 +1,46 @@
-import React, { createContext, useContext, useEffect, useLayoutEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
-const ThemeContext = createContext();
 // The old "theme" key was written on every visit, so it never meant that someone had picked a theme.
 const KEY = "theme-choice";
 const systemDark = () => window.matchMedia("(prefers-color-scheme: dark)");
+const systemTheme = () => (systemDark().matches ? "dark" : "light");
+const listeners = new Set();
 
-/** Follows the device, live, until the visitor picks the other theme with the switch. */
-export function ThemeProvider({ children }) {
-  const [system, setSystem] = useState(() => (systemDark().matches ? "dark" : "light"));
-  const [choice, setChoice] = useState(() => localStorage.getItem(KEY));
-  const theme = choice || system;
-
-  useEffect(() => {
-    const query = systemDark();
-    const follow = () => setSystem(query.matches ? "dark" : "light");
-    query.addEventListener("change", follow);
-    return () => query.removeEventListener("change", follow);
-  }, []);
-
-  // Before the other effects, because some of them read the theme's colours.
-  useLayoutEffect(() => {
-    const root = window.document.documentElement;
-    root.classList.remove("light", "dark");
-    root.classList.add(theme);
-  }, [theme]);
-
-  // Switching back to what the device uses goes back to following it.
-  const toggleTheme = () => {
-    const next = theme === "dark" ? "light" : "dark";
-    if (next === system) localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, next);
-    setChoice(next === system ? null : next);
-  };
-
-  return (
-    <ThemeContext.Provider value={{ theme, toggleTheme }}>
-      {children}
-    </ThemeContext.Provider>
-  );
+function current() {
+  try {
+    return localStorage.getItem(KEY) || systemTheme();
+  } catch {
+    return systemTheme(); // storage is blocked
+  }
 }
 
-export const useTheme = () => {
-  const context = useContext(ThemeContext);
-  if (!context) {
-    throw new Error("useTheme must be used within ThemeProvider");
+// The same thing happens in public/index.html before the first paint.
+function refresh() {
+  document.documentElement.classList.remove("light", "dark");
+  document.documentElement.classList.add(current());
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener) {
+  if (!listeners.size) systemDark().addEventListener("change", refresh);
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+    if (!listeners.size) systemDark().removeEventListener("change", refresh);
+  };
+}
+
+// Switching back to what the device uses goes back to following it.
+function toggleTheme() {
+  const next = current() === "dark" ? "light" : "dark";
+  try {
+    if (next === systemTheme()) localStorage.removeItem(KEY);
+    else localStorage.setItem(KEY, next);
+  } catch {
+    return; // storage is blocked, so the site keeps following the device
   }
-  return context;
-};
+  refresh();
+}
+
+/** Follows the device, live, until the visitor picks the other theme. The prerendered page is light. */
+export const useTheme = () => ({ theme: useSyncExternalStore(subscribe, current, () => "light"), toggleTheme });

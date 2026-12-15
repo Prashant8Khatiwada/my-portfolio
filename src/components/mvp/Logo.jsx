@@ -6,7 +6,7 @@ import React from "react";
  */
 export default function Logo() {
   return (
-    <a href="#home" className="logo" aria-label="Prashant Khatiwada, back to the start">
+    <a href="#home" className="logo">
       <svg viewBox="0 0 106 64" aria-hidden="true" className="logo-mark">
         <mask id="logo-sky">
           <rect width="106" height="64" fill="#fff" />
@@ -19,8 +19,8 @@ export default function Logo() {
           <path d="M72 30 88 0h18L88.5 32 106 64H88L72 34Z" />
         </g>
       </svg>
-      <span aria-hidden="true" className="logo-name">
-        <span>PRASHANT</span>
+      <span className="logo-name">
+        <span>PRASHANT</span>{" "}
         <span>KHATIWADA</span>
       </span>
     </a>

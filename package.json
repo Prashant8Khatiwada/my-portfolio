@@ -1,6 +1,6 @@
 {
   "name": "my-portfolio",
-  "homepage": "https://prashantkhatiwada.com",
+  "homepage": "https://khatiwadaprashant.com.np",
   "version": "0.1.0",
   "private": true,
   "engines": {
@@ -34,10 +34,9 @@
   },
   "scripts": {
     "start": "craco start",
-    "build": "cross-env CI=false craco build && npm run generate-sitemap",
+    "build": "cross-env CI=false craco build && node scripts/prerender.js",
     "test": "craco test",
     "eject": "react-scripts eject",
-    "generate-sitemap": "node scripts/generate-sitemap.js",
     "seed": "node scripts/seed.js",
     "dev": "craco start"
   },

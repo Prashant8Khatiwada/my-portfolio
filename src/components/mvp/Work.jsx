@@ -7,11 +7,11 @@ import LiveWindow from "./LiveWindow";
 import LoadState from "./LoadState";
 import ProjectSheet from "./ProjectSheet";
 
-/** True from the first time the element comes within a screen of the window. */
+/** True from the first time the element comes within half a screen of the window. */
 function useNear(ref) {
   const [near, setNear] = useState(false);
   useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => entry.isIntersecting && setNear(true), { rootMargin: "100% 0px" });
+    const observer = new IntersectionObserver(([entry]) => entry.isIntersecting && setNear(true), { rootMargin: "50% 0px" });
     observer.observe(ref.current);
     return () => observer.disconnect();
   }, [ref]);

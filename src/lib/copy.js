@@ -6,7 +6,7 @@ const REWRITTEN = {
   // Profile
   "Frontend Developer|profile": "Senior Software Engineer",
   "I have a strong curiosity and creative mindset that drives me to find innovative solutions. ":
-    "I build the whole product, from the database schema to the last pixel that moves.",
+    "Full stack and frontend developer. I build the whole product in React, Next.js and Node.js, from the database schema to the last pixel that moves.",
   "I have a strong curiosity and creative mindset that drives me to find innovative solutions and ":
     "I started in December 2022 as an intern building landing pages. Since then I’ve shipped KYC forms for Kumari Bank and ADBL, a newspaper in two languages with its own newsroom, and the cloud platforms I work on now as a senior engineer at Blueneontech.",
   "I am deeply committed to keeping up":

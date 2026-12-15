@@ -96,7 +96,8 @@ export default function Drum({ projects, onOpen }) {
           </div>
         </div>
         <div className="px-5 md:px-10 grid lg:grid-cols-[1fr_auto] gap-x-16 items-end">
-          <div key={project.id} className="drum-text">
+          {/* Room for the longest project, so the ring above stays put when the text changes. */}
+          <div key={project.id} className="drum-text flex flex-col justify-end min-h-[16.5rem] md:min-h-0 lg:min-h-[20.25rem] xl:min-h-[14.25rem]">
             <h3 className="display text-4xl lg:text-[min(3.6rem,6.4svh)] lg:whitespace-nowrap text-pop mb-2 lg:mb-3">{project.title}</h3>
             <p className="text-lg lg:text-2xl leading-snug font-medium mb-4 max-w-[34em] max-lg:min-h-[3.9em]">{projectLine(project)}</p>
             <div className="flex flex-wrap items-center gap-x-7 gap-y-3 text-lg font-bold">

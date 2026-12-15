@@ -1,12 +1,14 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "../lib/supabase";
+
+// Loaded after the page shows: visitors already have the content, and this is a third of the JavaScript.
+const db = () => import("../lib/supabase").then((m) => m.supabase);
 
 // Projects Query & Mutation
 export function useProjectsQuery() {
   return useQuery({
     queryKey: ["projects"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await (await db())
         .from("projects")
         .select("*")
         .order("display_order", { ascending: true });
@@ -21,13 +23,13 @@ export function useSaveProjectMutation(onSuccess, onError) {
   return useMutation({
     mutationFn: async ({ id, payload }) => {
       if (id) {
-        const { error } = await supabase
+        const { error } = await (await db())
           .from("projects")
           .update(payload)
           .eq("id", id);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from("projects").insert(payload);
+        const { error } = await (await db()).from("projects").insert(payload);
         if (error) throw error;
       }
     },
@@ -45,7 +47,7 @@ export function useDeleteProjectMutation(onSuccess, onError) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (id) => {
-      const { error } = await supabase.from("projects").delete().eq("id", id);
+      const { error } = await (await db()).from("projects").delete().eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -63,7 +65,7 @@ export function useTestimonialsQuery() {
   return useQuery({
     queryKey: ["testimonials"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await (await db())
         .from("testimonials")
         .select("*")
         .order("display_order", { ascending: true });
@@ -78,7 +80,7 @@ export function useTimelineQuery() {
   return useQuery({
     queryKey: ["timeline"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await (await db())
         .from("timeline")
         .select("*")
         .order("display_order", { ascending: true });
@@ -93,7 +95,7 @@ export function useSkillsQuery() {
   return useQuery({
     queryKey: ["skills"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await (await db())
         .from("skills")
         .select("*")
         .order("display_order", { ascending: true });
@@ -108,7 +110,7 @@ export function useServicesQuery() {
   return useQuery({
     queryKey: ["services"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await (await db())
         .from("services")
         .select("*")
         .order("display_order", { ascending: true });
@@ -124,13 +126,13 @@ export function useSaveSimpleMutation(table, onSuccess, onError) {
   return useMutation({
     mutationFn: async ({ id, payload }) => {
       if (id) {
-        const { error } = await supabase
+        const { error } = await (await db())
           .from(table)
           .update(payload)
           .eq("id", id);
         if (error) throw error;
       } else {
-        const { error } = await supabase.from(table).insert(payload);
+        const { error } = await (await db()).from(table).insert(payload);
         if (error) throw error;
       }
     },
@@ -148,7 +150,7 @@ export function useDeleteSimpleMutation(table, onSuccess, onError) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (id) => {
-      const { error } = await supabase.from(table).delete().eq("id", id);
+      const { error } = await (await db()).from(table).delete().eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -166,7 +168,7 @@ export function useProfileQuery() {
   return useQuery({
     queryKey: ["profile"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await (await db())
         .from("profile")
         .select("*")
         .limit(1)
@@ -181,7 +183,7 @@ export function useSaveProfileMutation(onSuccess, onError) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, payload }) => {
-      const { error } = await supabase
+      const { error } = await (await db())
         .from("profile")
         .update(payload)
         .eq("id", id);
@@ -202,7 +204,7 @@ export function useMessagesQuery() {
   return useQuery({
     queryKey: ["messages"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await (await db())
         .from("messages")
         .select("*")
         .order("created_at", { ascending: false });
@@ -216,7 +218,7 @@ export function useMarkMessageReadMutation(onSuccess, onError) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (id) => {
-      const { error } = await supabase
+      const { error } = await (await db())
         .from("messages")
         .update({ read: true })
         .eq("id", id);
@@ -238,7 +240,7 @@ export function useResetToDefaultsMutation(onSuccess, onError) {
   return useMutation({
     mutationFn: async () => {
       const { LEGACY_DATA } = await import("../pages/AdminLegacyData");
-      
+      const supabase = await db();
       // Delete existing records
       await Promise.all([
         supabase.from("projects").delete().not("id", "is", null),
@@ -278,7 +280,7 @@ export function useLiveVisitorsQuery() {
     queryKey: ["liveVisitors"],
     queryFn: async () => {
       const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
-      const { count, error } = await supabase
+      const { count, error } = await (await db())
         .from("visitors")
         .select("*", { count: "exact", head: true })
         .gte("last_seen", fiveMinutesAgo);
@@ -296,6 +298,7 @@ export function useAnalyticsQuery(rangeDays) {
       const fromIso = new Date(
         Date.now() - rangeDays * 86400 * 1000,
       ).toISOString();
+      const supabase = await db();
 
       const [
         { count: total, error: totalError },

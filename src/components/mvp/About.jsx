@@ -1,5 +1,6 @@
 import React, { useRef } from "react";
 import ME from "../../assets/about-me.webp";
+import ME_SMALL from "../../assets/about-me-560.webp";
 import { reword } from "../../lib/copy";
 import useScrub, { between } from "../../hooks/useScrub";
 
@@ -44,6 +45,9 @@ export default function About({ profile }) {
           <img
             ref={photo}
             src={ME}
+            srcSet={`${ME_SMALL} 560w, ${ME} 932w`}
+            sizes="(min-width: 1024px) 66vh, 39vh"
+            loading="lazy"
             alt="Prashant Khatiwada looking off to the left"
             width="932"
             height="1200"

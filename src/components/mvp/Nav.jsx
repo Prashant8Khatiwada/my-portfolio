@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { useTheme } from "../../context/ThemeContext";
+import { useTheme } from "../../hooks/useTheme";
 import { EMAIL } from "./ContactForm";
 import ElasticText from "./ElasticText";
 import Logo from "./Logo";

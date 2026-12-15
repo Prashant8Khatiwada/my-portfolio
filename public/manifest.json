@@ -1,7 +1,7 @@
 {
-  "short_name": "Prashant K.",
-  "name": "Prashant Khatiwada - Frontend Developer Portfolio",
-  "description": "Expert Frontend Developer specializing in React, Next.js, and TypeScript. View my portfolio of successful projects.",
+  "short_name": "Prashant",
+  "name": "Prashant Khatiwada",
+  "description": "Portfolio of Prashant Khatiwada, full stack and frontend developer in Kathmandu, Nepal.",
   "icons": [
     {
       "src": "favicon.ico",
@@ -25,23 +25,12 @@
   "display": "standalone",
   "theme_color": "#FFB11B",
   "background_color": "#FFB11B",
-  "orientation": "portrait-primary",
-  "categories": ["portfolio", "developer", "technology"],
+  "categories": [
+    "portfolio",
+    "developer",
+    "technology"
+  ],
   "lang": "en-US",
   "dir": "ltr",
-  "scope": "/",
-  "screenshots": [
-    {
-      "src": "screenshot-wide.png",
-      "sizes": "1280x720",
-      "type": "image/png",
-      "form_factor": "wide"
-    },
-    {
-      "src": "screenshot-narrow.png",
-      "sizes": "750x1334",
-      "type": "image/png",
-      "form_factor": "narrow"
-    }
-  ]
+  "scope": "/"
 }

@@ -17,24 +17,47 @@ export default function ElasticText({ letters, className = "", maxHeight = Infin
     const row = ref.current;
     const spans = [...row.children];
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const current = spans.map(() => 75);
+    const current = spans.map(() => 100);
     let pointer = null;
     let lastMove = 0;
     let frame = 0;
 
-    const apply = (focus, ease) =>
-      letterWidths(spans.length, focus).forEach((target, i) => {
-        current[i] += (target - current[i]) * ease;
-        spans[i].style.fontStretch = `${current[i].toFixed(1)}%`;
+    // Each letter's width at 100px, measured at three stretches; the font is linear in between.
+    let widths = [];
+    let size = 0;
+    let room = 0;
+    const widthAt = ([narrow, normal, wide], stretch) =>
+      stretch < 100 ? narrow + ((normal - narrow) * (stretch - 75)) / 25 : normal + ((wide - normal) * (stretch - 100)) / 25;
+
+    // Letters are placed with translate, because moving them by layout counts as the page shifting.
+    const place = () => {
+      const now = current.map((stretch, i) => (widthAt(widths[i], stretch) * size) / 100);
+      let x = (room - now.reduce((a, b) => a + b, 0)) / 2;
+      spans.forEach((span, i) => {
+        span.style.fontStretch = `${current[i].toFixed(1)}%`;
+        span.style.translate = `${x.toFixed(2)}px`;
+        x += now[i];
       });
+    };
+
+    const apply = (focus, ease) => {
+      letterWidths(spans.length, focus).forEach((target, i) => (current[i] += (target - current[i]) * ease));
+      place();
+    };
 
     const fit = () => {
-      const before = spans.map((s) => s.style.fontStretch);
-      spans.forEach((s) => (s.style.fontStretch = "102%"));
+      spans.forEach((s) => Object.assign(s.style, { position: "absolute", left: 0 }));
       row.style.fontSize = "100px";
-      const width = spans.reduce((sum, s) => sum + s.getBoundingClientRect().width, 0);
-      row.style.fontSize = `${Math.min((row.clientWidth / width) * 100, maxHeight * window.innerHeight)}px`;
-      spans.forEach((s, i) => (s.style.fontStretch = before[i]));
+      const at = [75, 100, 125].map((stretch) => {
+        spans.forEach((s) => (s.style.fontStretch = `${stretch}%`));
+        return spans.map((s) => s.getBoundingClientRect().width);
+      });
+      widths = spans.map((_, i) => at.map((row) => row[i]));
+      room = row.clientWidth;
+      const full = widths.reduce((sum, w) => sum + widthAt(w, 102), 0);
+      size = Math.min((room / full) * 100, maxHeight * window.innerHeight);
+      row.style.fontSize = `${size}px`;
+      place();
     };
 
     const tick = (now) => {

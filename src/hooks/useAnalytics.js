@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { v4 as uuid } from 'uuid';
-import { supabase } from '../lib/supabase';
 
 function getOrCreateSession() {
     let sid = sessionStorage.getItem('sid');
@@ -19,6 +18,8 @@ export function useAnalytics() {
         const sessionId = getOrCreateSession();
         const path = location.pathname;
 
+        // Loaded after the page shows; see useAdminData.
+        import('../lib/supabase').then(({ supabase }) => {
         // Log page view
         supabase.from('page_views').insert({
             path,
@@ -38,5 +39,6 @@ export function useAnalytics() {
                 },
                 { onConflict: 'session_id', ignoreDuplicates: false }
             );
+        });
     }, [location.pathname]);
 }

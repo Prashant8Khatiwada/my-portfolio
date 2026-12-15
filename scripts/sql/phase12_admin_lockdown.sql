@@ -1,14 +1,14 @@
 -- Phase 12: Restrict admin rights to listed admins.
 -- Before: every policy checked auth.role() = 'authenticated', and public sign-up is ON,
 -- so anyone who registered could edit content, read messages and delete storage files.
--- 1. Replace YOUR_ADMIN_EMAIL below. 2. Run in Supabase SQL Editor. Safe to re-run.
--- 3. Also: Dashboard > Authentication > Sign In / Providers > turn OFF "Allow new users to sign up".
+-- 1. Run all of it in the Supabase SQL Editor. Safe to re-run. It makes the only existing account the admin.
+-- 2. Also: Dashboard > Authentication > Sign In / Providers > turn OFF "Allow new users to sign up".
 
 create table if not exists public.admins (user_id uuid primary key references auth.users on delete cascade);
 alter table public.admins enable row level security; -- no policies: unreadable via the API
 
 insert into public.admins (user_id)
-select id from auth.users where email = 'YOUR_ADMIN_EMAIL'
+select id from auth.users where (select count(*) from auth.users) = 1
 on conflict do nothing;
 
 create or replace function public.is_admin() returns boolean
@@ -69,5 +69,5 @@ create policy "portfolio admin update" on storage.objects for update to authenti
 create policy "portfolio admin delete" on storage.objects for delete to authenticated
   using (bucket_id = 'portfolio' and public.is_admin());
 
--- Self-check: must return 1 row. If 0, the email above didn't match and you are locked out of admin.
+-- Self-check: must return 1 row. If 0, there is more than one account: insert the right user id into public.admins by hand.
 select count(*) as admin_count from public.admins;

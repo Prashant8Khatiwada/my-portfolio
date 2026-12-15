@@ -16,7 +16,7 @@
   --deep-ink: #f2f5f8;
   background: var(--ground);
   color: var(--ink);
-  font-family: "Anek Latin", system-ui, sans-serif;
+  font-family: "Anek Latin", "Anek Fallback", system-ui, sans-serif;
   font-size: 1.125rem;
   line-height: 1.5;
   overflow-x: clip;
@@ -66,6 +66,9 @@ html:has(.site) {
 }
 
 .elastic {
+  position: relative;
+  height: 0.82em;
+  contain: layout; /* its letters change every frame */
   display: flex;
   justify-content: center;
   white-space: pre;
@@ -415,12 +418,22 @@ html:has(.site)::view-transition-new(root) {
   }
 }
 
+/* What ElasticText works out for PRASHANT, so the name is the right size before the script runs. */
+.hero-name .elastic {
+  font-size: calc((100vw - 2rem) * 0.1976);
+}
+@media (min-width: 768px) {
+  .hero-name .elastic {
+    font-size: calc((100vw - 4rem) * 0.1976);
+  }
+}
+
 /* Hero entrance: the letters stretch up from nothing, then he steps in. */
 @keyframes stand {
   from { transform: scaleY(0); }
 }
 @keyframes step-in {
-  from { transform: translateY(18%); opacity: 0; }
+  from { transform: translateY(18%); }
 }
 .hero-name .elastic > span {
   transform-origin: bottom;
@@ -872,6 +885,8 @@ html:has(.site)::view-transition-new(root) {
 }
 
 .tools {
+  position: relative; /* earlier rows on top, so the next one does not cover their g and y */
+  background: var(--deep);
   width: max-content;
   display: flex;
   gap: 0.42em;

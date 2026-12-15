@@ -1,174 +1,129 @@
 <!DOCTYPE html>
-<html lang="en" prefix="og: http://ogp.me/ns#">
+<html lang="en">
 
 <head>
-  <!-- Essential Meta Tags -->
   <meta charset="UTF-8">
-  <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#FFB11B" />
+  <!-- Sets the theme before anything is painted. Same rule as src/hooks/useTheme.js. -->
+  <script>
+    (function () {
+      var dark = matchMedia("(prefers-color-scheme: dark)").matches, choice = null;
+      try { choice = localStorage.getItem("theme-choice"); } catch (e) {}
+      document.documentElement.className = choice || (dark ? "dark" : "light");
+    })();
+  </script>
 
-  <!-- Primary SEO Meta Tags -->
-  <title>Prashant Khatiwada - Expert Frontend Developer | React & Next.js Specialist Portfolio</title>
-  <meta name="title" content="Prashant Khatiwada - Expert Frontend Developer | React & Next.js Specialist Portfolio">
-  <meta name="description"
-    content="Award-winning Frontend Developer specializing in React, Next.js, and TypeScript. 3+ years building high-performance web applications for banking, fintech, and SaaS. View my portfolio of 10+ successful projects including Fotosfolio, Sawari Expert, and Kumari Bank.">
-  <meta name="keywords"
-    content="frontend developer portfolio, React developer, Next.js developer, TypeScript expert, web developer Nepal, best portfolio website, JavaScript developer, UI/UX developer, full stack developer, Prashant Khatiwada, software engineer portfolio, web development portfolio, modern portfolio website, developer portfolio 2025">
+  <title>Prashant Khatiwada | Full Stack &amp; Frontend Developer, Nepal</title>
+  <meta name="description" content="Portfolio of Prashant Khatiwada, a software engineer in Kathmandu, Nepal. Full stack and frontend apps in React, Next.js and Node.js for banks, news and SaaS.">
   <meta name="author" content="Prashant Khatiwada">
-  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
-  <meta name="googlebot" content="index, follow">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
   <link rel="canonical" href="https://khatiwadaprashant.com.np/">
 
-  <!-- Geographic SEO -->
-  <meta name="geo.region" content="NP-BA">
-  <meta name="geo.placename" content="Kathmandu">
-  <meta name="geo.position" content="27.7172;85.3240">
-  <meta name="ICBM" content="27.7172, 85.3240">
-
-  <!-- Open Graph / Facebook Meta Tags -->
-  <meta property="og:type" content="website">
+  <!-- Link previews; X falls back to these too -->
+  <meta property="og:type" content="profile">
   <meta property="og:url" content="https://khatiwadaprashant.com.np/">
-  <meta property="og:site_name" content="Prashant Khatiwada Portfolio">
-  <meta property="og:title" content="Prashant Khatiwada - Expert Frontend Developer | React & Next.js Specialist">
-  <meta property="og:description"
-    content="Award-winning Frontend Developer with 3+ years experience. Specializing in React, Next.js, TypeScript. View my portfolio of 10+ successful projects including banking and fintech applications.">
-  <meta property="og:image" content="https://khatiwadaprashant.com.np/og-image.jpg">
+  <meta property="og:site_name" content="Prashant Khatiwada">
+  <meta property="og:title" content="Prashant Khatiwada | Full Stack &amp; Frontend Developer, Nepal">
+  <meta property="og:description" content="Portfolio of Prashant Khatiwada, a software engineer in Kathmandu, Nepal. Full stack and frontend apps in React, Next.js and Node.js for banks, news and SaaS.">
+  <meta property="og:image" content="https://khatiwadaprashant.com.np/prashant-khatiwada-portfolio.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Prashant Khatiwada - Frontend Developer Portfolio">
+  <meta property="og:image:alt" content="Prashant Khatiwada, full stack and frontend developer, in sunglasses in front of a large yellow PRASHANT">
   <meta property="og:locale" content="en_US">
-
-  <!-- Twitter Card Meta Tags -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:url" content="https://khatiwadaprashant.com.np/">
-  <meta name="twitter:title" content="Prashant Khatiwada - Expert Frontend Developer | React & Next.js Specialist">
-  <meta name="twitter:description"
-    content="Award-winning Frontend Developer with 3+ years experience. Specializing in React, Next.js, TypeScript. View my portfolio of 10+ successful projects.">
-  <meta name="twitter:image" content="https://khatiwadaprashant.com.np/twitter-image.jpg">
-  <meta name="twitter:image:alt" content="Prashant Khatiwada - Frontend Developer Portfolio">
-  <meta name="twitter:creator" content="@prashantkhatiwada">
-  <meta name="twitter:site" content="@prashantkhatiwada">
 
-  <!-- Additional SEO Meta Tags -->
+  <meta name="theme-color" content="#FFB11B">
   <meta name="format-detection" content="telephone=no">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Prashant Khatiwada">
+  <link rel="icon" type="image/svg+xml" href="%PUBLIC_URL%/favicon.svg">
+  <link rel="icon" sizes="any" href="%PUBLIC_URL%/favicon.ico">
+  <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png">
+  <link rel="manifest" href="%PUBLIC_URL%/manifest.json">
 
-  <!-- Favicons -->
-  <link rel="icon" type="image/svg+xml" href="%PUBLIC_URL%/favicon.svg" />
-  <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
-  <link rel="shortcut icon" href="%PUBLIC_URL%/favicon.ico" />
+  <!-- Anek Latin, weights 400 to 800, from this site so the first paint waits on nobody else -->
+  <link rel="preload" href="%PUBLIC_URL%/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <style>
+    @font-face {
+      font-family: "Anek Latin";
+      font-weight: 400 800;
+      font-stretch: 75% 125%;
+      font-display: swap;
+      src: url("%PUBLIC_URL%/fonts/anek-latin.woff2") format("woff2");
+    }
+    /* Arial at Anek's size, so nothing moves when the real font arrives */
+    @font-face {
+      font-family: "Anek Fallback";
+      src: local("Arial"), local("Liberation Sans");
+      size-adjust: 93.6%;
+      ascent-override: 96.2%;
+      descent-override: 21.4%;
+      line-gap-override: 0%;
+    }
+  </style>
 
-  <!-- PWA Manifest -->
-  <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
-
-  <!-- Preconnect to external domains for performance -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&display=swap">
-
-  <!-- Structured Data - JSON-LD for Rich Snippets -->
   <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
     {
-      "@context": "https://schema.org",
-      "@type": "Person",
-      "name": "Prashant Khatiwada",
-      "url": "https://khatiwadaprashant.com.np",
-      "image": "https://khatiwadaprashant.com.np/profile-image.jpg",
-      "sameAs": [
-        "https://github.com/Prashant8Khatiwada",
-        "https://linkedin.com/in/prashant-khatiwada",
-        "https://twitter.com/prashantkhatiwada"
-      ],
-      "jobTitle": "Frontend Developer",
-      "worksFor": {
-        "@type": "Organization",
-        "name": "Blueneontech"
+      "@type": "ProfilePage",
+      "@id": "https://khatiwadaprashant.com.np/#page",
+      "url": "https://khatiwadaprashant.com.np/",
+      "name": "Prashant Khatiwada | Full Stack & Frontend Developer, Nepal",
+      "description": "Portfolio of Prashant Khatiwada, a software engineer in Kathmandu, Nepal. Full stack and frontend apps in React, Next.js and Node.js for banks, news and SaaS.",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@id": "https://khatiwadaprashant.com.np/#site"
       },
+      "mainEntity": {
+        "@id": "https://khatiwadaprashant.com.np/#me"
+      },
+      "primaryImageOfPage": "https://khatiwadaprashant.com.np/prashant-khatiwada-portfolio.jpg"
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://khatiwadaprashant.com.np/#site",
+      "url": "https://khatiwadaprashant.com.np/",
+      "name": "Prashant Khatiwada",
+      "publisher": {
+        "@id": "https://khatiwadaprashant.com.np/#me"
+      }
+    },
+    {
+      "@type": "Person",
+      "@id": "https://khatiwadaprashant.com.np/#me",
+      "name": "Prashant Khatiwada",
+      "url": "https://khatiwadaprashant.com.np/",
+      "image": "https://khatiwadaprashant.com.np/prashant-khatiwada-portfolio.jpg",
+      "jobTitle": "Senior Software Engineer",
+      "description": "Full stack and frontend developer in Kathmandu, Nepal, working in React, Next.js, TypeScript, Node.js and PostgreSQL.",
       "address": {
         "@type": "PostalAddress",
         "addressLocality": "Kathmandu",
-        "addressRegion": "Bagmati",
         "addressCountry": "NP"
       },
       "knowsAbout": [
-        "React.js",
+        "Frontend development",
+        "Full stack development",
+        "React",
         "Next.js",
         "TypeScript",
-        "JavaScript",
-        "Frontend Development",
-        "Web Development",
-        "UI/UX Design",
-        "Tailwind CSS",
-        "Node.js"
+        "Node.js",
+        "NestJS",
+        "PostgreSQL",
+        "UI/UX design",
+        "Web performance"
       ],
-      "description": "Expert Frontend Developer specializing in React, Next.js, and TypeScript with 3+ years of experience building high-performance web applications."
+      "sameAs": [
+        "https://github.com/Prashant8Khatiwada",
+        "https://www.linkedin.com/in/prashant-khatiwada-a0b99a184/"
+      ]
     }
-    </script>
-
-  <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "WebSite",
-      "name": "Prashant Khatiwada Portfolio",
-      "url": "https://khatiwadaprashant.com.np",
-      "description": "Professional portfolio showcasing frontend development projects and expertise",
-      "author": {
-        "@type": "Person",
-        "name": "Prashant Khatiwada"
-      },
-      "potentialAction": {
-        "@type": "SearchAction",
-        "target": "https://khatiwadaprashant.com.np/?s={search_term_string}",
-        "query-input": "required name=search_term_string"
-      }
-    }
-    </script>
-
-  <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "ProfessionalService",
-      "name": "Prashant Khatiwada - Frontend Development Services",
-      "image": "https://khatiwadaprashant.com.np/profile-image.jpg",
-      "url": "https://khatiwadaprashant.com.np",
-      "telephone": "+977-9762713987",
-      "address": {
-        "@type": "PostalAddress",
-        "streetAddress": "Kathmandu",
-        "addressLocality": "Kathmandu",
-        "addressRegion": "Bagmati",
-        "postalCode": "44600",
-        "addressCountry": "NP"
-      },
-      "geo": {
-        "@type": "GeoCoordinates",
-        "latitude": 27.7172,
-        "longitude": 85.3240
-      },
-      "priceRange": "$$",
-      "openingHoursSpecification": {
-        "@type": "OpeningHoursSpecification",
-        "dayOfWeek": [
-          "Monday",
-          "Tuesday",
-          "Wednesday",
-          "Thursday",
-          "Friday"
-        ],
-        "opens": "09:00",
-        "closes": "18:00"
-      }
-    }
-    </script>
+  ]
+}
+  </script>
 </head>
 
 <body>
-  <noscript>You need to enable JavaScript to run this app. Please enable JavaScript in your browser settings to view
-    this portfolio website.</noscript>
   <div id="root"></div>
 </body>
 

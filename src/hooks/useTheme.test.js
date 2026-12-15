@@ -1,5 +1,5 @@
 import { act, render, screen } from "@testing-library/react";
-import { ThemeProvider, useTheme } from "./ThemeContext";
+import { useTheme } from "./useTheme";
 
 let device;
 beforeEach(() => {
@@ -18,7 +18,7 @@ const click = () => act(() => screen.getByRole("button").click());
 
 test("the theme follows the device until someone picks the other one", () => {
   localStorage.setItem("theme", "light"); // left over from the old version
-  render(<ThemeProvider><Switch /></ThemeProvider>);
+  render(<Switch />);
   expect(theme()).toBe("dark");
   deviceGoes(false);
   expect(theme()).toBe("light");

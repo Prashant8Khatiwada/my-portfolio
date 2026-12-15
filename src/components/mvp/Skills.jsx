@@ -39,7 +39,7 @@ export default function Skills({ skills, projects, failed, retry }) {
         {!skills && <LoadState what="tools" failed={failed} retry={retry} />}
         <div>
           {(skills || []).map((group, i) => (
-            <ul key={group.id} aria-label={group.category} ref={(node) => (rows.current[i] = node)} className="tools">
+            <ul key={group.id} aria-label={group.category} ref={(node) => (rows.current[i] = node)} className="tools" style={{ zIndex: skills.length - i }}>
               {(group.description || "").split(",").map((raw) => {
                 const name = raw.trim();
                 return (
@@ -57,7 +57,7 @@ export default function Skills({ skills, projects, failed, retry }) {
             </ul>
           ))}
         </div>
-        <p aria-live="polite" className="px-5 md:px-10 text-xl md:text-3xl font-semibold leading-snug min-h-[4.2em] md:min-h-[2.8em]">
+        <p aria-live="polite" className="px-5 md:px-10 text-xl md:text-3xl font-semibold leading-snug min-h-[5.6em] md:min-h-[4.2em] lg:min-h-[2.8em]">
           {used.length > 0 && (
             <>
               I used <span className="text-pop">{tool}</span> on {used.join(", ")}.

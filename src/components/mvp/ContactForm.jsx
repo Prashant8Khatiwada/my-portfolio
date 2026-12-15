@@ -1,6 +1,5 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import emailjs from "@emailjs/browser";
-import { supabase } from "../../lib/supabase";
 import useScrub, { between } from "../../hooks/useScrub";
 
 const EMPTY = { name: "", email: "", message: "" };
@@ -22,7 +21,15 @@ export default function ContactForm() {
   const card = useRef(null);
   const [form, setForm] = useState(EMPTY);
   const [status, setStatus] = useState("idle"); // idle, loading, success, error
-  const time = new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Kathmandu", hour: "2-digit", minute: "2-digit" });
+  // Set after loading, because the page's HTML is written at build time.
+  const [clock, setClock] = useState({ time: "", gap: "" });
+  useEffect(() => {
+    const now = new Date();
+    setClock({
+      time: now.toLocaleTimeString("en-GB", { timeZone: "Asia/Kathmandu", hour: "2-digit", minute: "2-digit" }),
+      gap: timeGap(-now.getTimezoneOffset()),
+    });
+  }, []);
 
   useScrub(section, (p) => {
     const entered = 1 + p * Math.max(section.current.offsetHeight / window.innerHeight - 1, 1);
@@ -45,6 +52,7 @@ export default function ContactForm() {
     e.preventDefault();
     setStatus("loading");
     try {
+      const { supabase } = await import("../../lib/supabase");
       await emailjs.send(
         process.env.REACT_APP_EMAILJS_SERVICE_ID,
         process.env.REACT_APP_EMAILJS_TEMPLATE_ID,
@@ -100,7 +108,7 @@ export default function ContactForm() {
                   <circle cx="84" cy="42" r="13" className="fill-a" />
                   <path className="fill-ink" d="M14 100 46 48l16 24 12-15 32 43Z" />
                   <path className="fill-b" d="m46 48-12 20 9 6 6-6 6 7 5-6Z" />
-                  <text x="60" y="124" textAnchor="middle">{time}</text>
+                  <text x="60" y="124" textAnchor="middle">{clock.time}</text>
                 </svg>
                 <p>Prashant Khatiwada</p>
                 <p>Kathmandu, Nepal</p>
@@ -112,7 +120,7 @@ export default function ContactForm() {
             Or directly: <a href={`mailto:${EMAIL}`} className="link font-bold [overflow-wrap:anywhere]">{EMAIL}</a>,{" "}
             <a href="tel:+9779762713987" className="link font-bold whitespace-nowrap">+977 9762713987</a>.
             <br />
-            It&rsquo;s {time} here, {timeGap(-new Date().getTimezoneOffset())}.
+            {clock.time ? `It’s ${clock.time} here, ${clock.gap}.` : "\u00a0"}
           </p>
         </div>
       </div>

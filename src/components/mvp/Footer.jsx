@@ -51,7 +51,7 @@ export default function Footer({ profile }) {
         <BackToTop />
         <ElasticText letters={SURNAME} className="text-name" />
       </div>
-      <p className="px-5 md:px-10 pt-5 pb-5 font-semibold">© {new Date().getFullYear()} Prashant Khatiwada, Kathmandu</p>
+      <p suppressHydrationWarning className="px-5 md:px-10 pt-5 pb-5 font-semibold">© {new Date().getFullYear()} Prashant Khatiwada, Kathmandu</p>
     </footer>
   );
 }

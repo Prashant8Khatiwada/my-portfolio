@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { useTheme } from "../../context/ThemeContext";
+import { useTheme } from "../../hooks/useTheme";
 import { prefersStill } from "../../hooks/useScrub";
 
 const COUNT = 260;

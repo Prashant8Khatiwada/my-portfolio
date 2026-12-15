@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { useTheme } from "../../context/ThemeContext";
+import { useTheme } from "../../hooks/useTheme";
 import { prefersStill } from "../../hooks/useScrub";
 
 /** A small sky over the mountains. The sun sets as the moon rises, and the new colours flood out from it. */
@@ -23,8 +23,9 @@ export default function ThemeToggle() {
     root.setProperty("--flood-x", `${x}px`);
     root.setProperty("--flood-y", `${y}px`);
     root.setProperty("--flood-r", `${Math.hypot(Math.max(x, window.innerWidth - x), window.innerHeight - y)}px`);
+    // Repainting the whole page is slow on weak phones, so let the button show its press first.
     // A second click cuts the first one short, which rejects its promise.
-    return document.startViewTransition(apply).ready.catch(() => {});
+    return requestAnimationFrame(() => setTimeout(() => document.startViewTransition(apply).ready.catch(() => {})));
   };
 
   return (
