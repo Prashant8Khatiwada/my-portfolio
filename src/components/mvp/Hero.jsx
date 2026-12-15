@@ -54,8 +54,8 @@ export default function Hero({ profile }) {
         className="sticky top-0 overflow-hidden bg-hero text-hero-ink flex flex-col pt-14 lg:h-[100svh] lg:min-h-[620px]"
       >
         <h1 className="sr-only">{name}, {title}</h1>
-        <div ref={letters} className="px-4 md:px-8 pt-8 md:pt-10 origin-top">
-          <div className="hero-name h-[17vw] md:h-[16vw] flex items-center">
+        <div ref={letters} className="relative z-[1] px-4 md:px-8 pt-8 md:pt-10 origin-top">
+          <div className="hero-name text-name h-[17vw] md:h-[16vw] flex items-center">
             <ElasticText letters={NAME} className="w-full" />
           </div>
         </div>
@@ -81,6 +81,8 @@ export default function Hero({ profile }) {
 
         <div className="pointer-events-none select-none relative mt-2 w-[112%] -ml-[3%] md:w-[620px] md:mx-auto lg:my-0 lg:mr-0 lg:absolute lg:bottom-0 lg:left-1/2 lg:-ml-[37.5svh] lg:w-auto lg:h-[78%]">
           <svg viewBox="0 0 200 200" aria-hidden="true" className="hero-moon">
+            <circle className="hero-halo" cx="100" cy="100" r="168" />
+            <circle className="hero-halo" cx="100" cy="100" r="132" />
             <circle cx="100" cy="100" r="100" />
             <g className="hero-craters">
               <circle cx="138" cy="58" r="17" />
@@ -96,7 +98,7 @@ export default function Hero({ profile }) {
             width="1200"
             height="1200"
             fetchpriority="high"
-            className="hero-photo w-full lg:w-auto lg:h-full max-w-none origin-[36%_76%]"
+            className="hero-photo relative z-[2] w-full lg:w-auto lg:h-full max-w-none origin-[36%_76%]"
           />
         </div>
         <div ref={veil} aria-hidden="true" className="absolute inset-0 z-20 bg-deep opacity-0 pointer-events-none" />

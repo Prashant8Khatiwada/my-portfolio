@@ -52,6 +52,7 @@ export default function Experience({ timeline, failed, retry }) {
 
     const dive = between(p, READ + 0.01, 0.95);
     track.current.style.opacity = 1 - between(dive, 0, 0.25);
+    year.current.style.setProperty("--dive", between(dive, 0.1, 0.55));
     wrap.current.dataset.tone = dive > 0.75 ? "deep" : "clear";
     if (prefersStill()) {
       year.current.style.opacity = 1 - dive;

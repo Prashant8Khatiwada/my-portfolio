@@ -5,15 +5,19 @@ import BackToTop from "./BackToTop";
 import ElasticText from "./ElasticText";
 
 const SURNAME = [..."KHATIWADA"];
+const COLUMNS = [
+  [["Work", "#work"], ["About", "#about"], ["Experience", "#experience"], ["Contact", "#contact"]],
+  [
+    ["GitHub", null, { field: "github_url", href: "https://github.com/Prashant8Khatiwada" }],
+    ["LinkedIn", null, { field: "linkedin_url", href: "https://www.linkedin.com/in/prashant-khatiwada-a0b99a184/" }],
+    ["Call me", "tel:+9779762713987"],
+    ["Get my CV", `${process.env.PUBLIC_URL}/CV/Prashant_Khatiwada_Fullstack.pdf`, { download: true }],
+  ],
+];
 
 export default function Footer({ profile }) {
   const footer = useRef(null);
   const name = useRef(null);
-  const elsewhere = [
-    ["GitHub", profile?.github_url || "https://github.com/Prashant8Khatiwada"],
-    ["LinkedIn", profile?.linkedin_url || "https://www.linkedin.com/in/prashant-khatiwada-a0b99a184/"],
-  ];
-
   // The surname starts flat and stands up as the page ends.
   useScrub(footer, () => {
     const left = document.documentElement.scrollHeight - window.scrollY - window.innerHeight;
@@ -25,30 +29,27 @@ export default function Footer({ profile }) {
 
   return (
     <footer ref={footer} data-tone="hero" className="swell relative z-10 bg-hero text-hero-ink pt-[12vw] lg:pt-[9vw] overflow-clip">
-      <div className="px-5 md:px-10 grid grid-cols-2 gap-x-10 gap-y-8">
+      <div className="px-5 md:px-10 grid grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr] gap-x-5 lg:gap-x-10 gap-y-10">
         <div className="max-lg:col-span-2">
           <p className="display text-5xl md:text-8xl mb-7">Let&rsquo;s build something.</p>
-          <div className="flex flex-wrap items-center gap-x-7 gap-y-3 text-lg font-bold">
-            <a href={`mailto:${EMAIL}`} className="button">Email me</a>
-            <a href={`${process.env.PUBLIC_URL}/CV/Prashant_Khatiwada_Fullstack.pdf`} download className="link">Download CV</a>
-          </div>
+          <a href={`mailto:${EMAIL}`} className="button text-xl font-bold">Email me</a>
         </div>
-        <div className="max-lg:col-span-2 flex lg:justify-end gap-14 md:gap-20 text-xl font-semibold">
-          <ul className="space-y-2">
-            {["Work", "About", "Experience", "Contact"].map((label) => (
-              <li key={label}><a href={`#${label.toLowerCase()}`} className="nav-link">{label}</a></li>
+        {COLUMNS.map((column) => (
+          <ul key={column[0][0]}>
+            {column.map(([label, href, props]) => (
+              <li key={label}>
+                <a href={href || profile?.[props.field] || props.href} className="row-link" target={props?.field && "_blank"} rel={props?.field && "noopener noreferrer"} download={props?.download}>
+                  {label}
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M5 3h12v12" /></svg>
+                </a>
+              </li>
             ))}
           </ul>
-          <ul className="space-y-2">
-            {elsewhere.map(([label, href]) => (
-              <li key={label}><a href={href} target="_blank" rel="noopener noreferrer" className="nav-link">{label}</a></li>
-            ))}
-          </ul>
-        </div>
+        ))}
       </div>
-      <div ref={name} className="origin-bottom mt-12 lg:mt-20 px-4 md:px-8">
+      <div ref={name} className="origin-bottom mt-12 lg:mt-40 px-4 md:px-8">
         <BackToTop />
-        <ElasticText letters={SURNAME} />
+        <ElasticText letters={SURNAME} className="text-name" />
       </div>
       <p className="px-5 md:px-10 pt-5 pb-5 font-semibold">© {new Date().getFullYear()} Prashant Khatiwada, Kathmandu</p>
     </footer>

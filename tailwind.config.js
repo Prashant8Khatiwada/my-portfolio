@@ -18,6 +18,7 @@ module.exports = {
                 soft: "var(--soft)",
                 line: "var(--line)",
                 pop: "var(--pop)",
+                name: "var(--name)",
                 deep: { DEFAULT: "var(--deep)", ink: "var(--deep-ink)" },
                 border: "hsl(var(--border))",
                 input: "hsl(var(--input))",

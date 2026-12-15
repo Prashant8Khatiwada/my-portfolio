@@ -1,8 +1,11 @@
-/* Public site theme. Day is marigold and jacket navy; night is a moonlit blue with
-   marigold lettering. */
+/* Public site theme. Day is marigold and jacket navy; night is near-black and warm
+   white, with marigold kept for the accents. */
 .site {
   --hero: #ffb11b;
   --hero-ink: #171b2e;
+  --name: #171b2e;
+  --frame: #ffb11b;
+  --frame-ink: #171b2e;
   --ground: #f2f5f8;
   --ink: #171b2e;
   --soft: #4d546b;
@@ -20,16 +23,19 @@
 }
 
 .dark .site {
-  --hero: #2a46a0;
-  --hero-ink: #ffb11b;
-  --ground: #12162a;
-  --ink: #eef1f8;
-  --soft: #a9b1c9;
-  --line: #333a57;
+  --hero: #131316;
+  --hero-ink: #f4efe6;
+  --name: #ffb11b;
+  --frame: #2b2b31;
+  --frame-ink: #f4efe6;
+  --ground: #1b1b1f;
+  --ink: #f4efe6;
+  --soft: #b3aea4;
+  --line: #3a3a41;
   --pop: #ffb11b;
-  --sky: #8fb4ff;
-  --deep: #0a0d1a;
-  --deep-ink: #eef1f8;
+  --sky: #5d6472;
+  --deep: #0b0b0d;
+  --deep-ink: #f4efe6;
 }
 
 html:has(.site) {
@@ -116,6 +122,10 @@ html:has(.site) {
   --fill: var(--deep-ink);
   --on-fill: var(--deep);
 }
+.dark .site .button {
+  --fill: var(--pop);
+  --on-fill: #131316;
+}
 .sheet .button {
   --fill: var(--ink);
   --on-fill: var(--ground);
@@ -147,40 +157,23 @@ html:has(.site) {
 }
 
 .logo {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  justify-self: start;
-}
-.logo-mark {
-  height: 2.1rem;
-  width: auto;
-}
-/* Slides over the sun and leaves a crescent. Parked clear of it by day. */
-.logo-shade {
-  transform: translate(26px, -20px);
-  transition: transform 0.7s cubic-bezier(0.5, 0, 0.2, 1);
-}
-.dark .logo-shade {
-  transform: translate(8px, -4px);
-}
-.logo-name {
   display: grid;
-  width: 5.9rem;
-  font-size: 0.98rem;
+  gap: 0.16rem;
+  width: 8.6rem;
+  justify-self: start;
   font-weight: 800;
-  line-height: 0.98;
+  line-height: 0.74;
+}
+.logo > span {
+  display: flex;
   white-space: nowrap;
 }
-.logo-name > span {
-  font-stretch: var(--wide, 100%);
-  transition: font-stretch 0.35s, letter-spacing 0.35s;
+/* Sized so both lines come out the same length. */
+.logo > span:first-child { font-size: 1.65rem; }
+.logo > span:last-child { font-size: 1.43rem; }
+.logo > span > span {
+  transition: font-stretch 0.4s cubic-bezier(0.3, 0, 0.2, 1);
 }
-
-.logo-name > span:first-child { --wide: 118%; }
-.logo-name > span:last-child { --wide: 110%; }
-.logo:hover .logo-name > span:first-child { --wide: 92%; }
-.logo:hover .logo-name > span:last-child { --wide: 114%; }
 
 /* The theme switch: always the same size, so nothing around it moves. */
 .sky-toggle {
@@ -208,9 +201,9 @@ html:has(.site) {
 .sky-far { fill: #7f96b8; }
 .sky-near { fill: #171b2e; }
 .sky-stars { fill: #fff; opacity: 0; }
-.dark .sky-air { fill: #0a0d1a; }
-.dark .sky-far { fill: #3a4a7d; }
-.dark .sky-near { fill: #1c2547; }
+.dark .sky-air { fill: #0b0b0d; }
+.dark .sky-far { fill: #55555f; }
+.dark .sky-near { fill: #2b2b31; }
 .dark .sky-stars { opacity: 1; }
 .sky-air, .sky-far, .sky-near, .sky-stars { transition: fill 0.7s, opacity 0.7s 0.2s; }
 
@@ -276,6 +269,9 @@ html:has(.site)::view-transition-new(root) {
   clip-path: circle(150% at calc(100% - 2.2rem) 1.75rem);
   visibility: visible;
 }
+.phone-menu .elastic {
+  color: var(--name);
+}
 .phone-menu ul {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -296,23 +292,68 @@ html:has(.site)::view-transition-new(root) {
 /* Night only: the moon comes up behind him. */
 .hero-moon {
   position: absolute;
-  left: 46%;
-  top: 19%;
-  width: 46%;
-  fill: #fff3dc;
+  left: 21%;
+  top: 17%;
+  width: 60%;
+  overflow: visible;
+  fill: #f7ecd2;
   opacity: 0;
   transform: translateY(45%);
   transition: transform 1s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.5s;
 }
 .hero-craters {
-  fill: #ead9b8;
+  fill: #e6d7b4;
+}
+.hero-halo {
+  fill: #1e1e22;
+}
+.hero-halo + .hero-halo {
+  fill: #2b2a2c;
 }
 .dark .hero-moon {
   opacity: 1;
   transform: none;
 }
 
+/* Footer links: each row fills from below, and its arrow flies through. */
+.row-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.62rem 0.1rem;
+  border-top: 3px solid currentColor;
+  font-size: clamp(1.25rem, 2vw, 1.8rem);
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-stretch: 96%;
+  background: linear-gradient(var(--name), var(--name)) bottom / 100% 0 no-repeat;
+  transition: background-size 0.28s cubic-bezier(0.3, 0, 0.2, 1), color 0.2s, padding 0.28s, font-stretch 0.28s;
+}
+.row-link svg {
+  width: 0.8em;
+  overflow: hidden;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.2;
+}
+.row-link:is(:hover, :focus-visible) {
+  background-size: 100% 100%;
+  color: var(--hero);
+  padding-inline: 0.8rem;
+  font-stretch: 116%;
+}
+@keyframes fly-through {
+  49% { transform: translate(100%, -100%); }
+  50% { transform: translate(-100%, 100%); }
+}
+.row-link:hover svg path {
+  animation: fly-through 0.4s ease-in-out;
+}
+
 .summit {
+  color: var(--name);
   position: relative;
   display: block;
   width: min(100%, 25rem);
@@ -423,8 +464,8 @@ html:has(.site)::view-transition-new(root) {
   flex-direction: column;
   width: 100%;
   aspect-ratio: 1.55;
-  background: var(--hero);
-  color: var(--hero-ink);
+  background: var(--frame);
+  color: var(--frame-ink);
 }
 .window-bar {
   display: flex;
@@ -817,7 +858,7 @@ html:has(.site)::view-transition-new(root) {
   font-stretch: 106%;
   line-height: 0.8;
   font-variant-numeric: tabular-nums;
-  color: var(--deep);
+  color: color-mix(in srgb, var(--deep) calc(var(--dive, 0) * 100%), var(--name));
 }
 /* Phones stack the year as 20 over 26. */
 @media (min-width: 768px) {
