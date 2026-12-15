@@ -68,9 +68,9 @@ export default function Experience({ timeline, failed, retry }) {
   });
 
   return (
-    <section id="experience" ref={wrap} data-tone="clear" aria-labelledby="experience-title" className={`relative bg-hero text-hero-ink ${jobs.length ? "h-[520svh]" : ""}`}>
+    <section id="experience" ref={wrap} data-tone="clear" aria-labelledby="experience-title" className="relative bg-hero text-hero-ink h-[520svh]">
       <h2 id="experience-title" className="sr-only">Where I&rsquo;ve worked</h2>
-      {!timeline && <LoadState what="jobs" failed={failed} retry={retry} />}
+      {!timeline && <div className="sticky top-[40svh]"><LoadState what="jobs" failed={failed} retry={retry} /></div>}
       {jobs.length > 0 && (
         <div ref={stage} className="sticky top-0 h-[100svh] overflow-hidden">
           <div ref={year} aria-hidden="true" className="year">

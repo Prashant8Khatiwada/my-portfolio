@@ -7,6 +7,7 @@ import {
   useTestimonialsQuery,
   useTimelineQuery,
 } from "./useAdminData";
+import { isShown } from "../lib/copy";
 
 function readSaved(key) {
   try {
@@ -43,6 +44,9 @@ const onlyActive = (result) => ({
   ...result,
   data: result.data?.filter((row) => row.active !== false),
 });
-export const useProjects = () => onlyActive(useSaved("projects", useProjectsQuery()));
+export const useProjects = () => {
+  const result = onlyActive(useSaved("projects", useProjectsQuery()));
+  return { ...result, data: result.data?.filter(isShown) };
+};
 export const useTestimonials = () =>
   onlyActive(useSaved("testimonials", useTestimonialsQuery()));

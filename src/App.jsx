@@ -4,6 +4,7 @@ import Nav from "./components/mvp/Nav";
 import Hero from "./components/mvp/Hero";
 import Work from "./components/mvp/Work";
 import About from "./components/mvp/About";
+import Services from "./components/mvp/Services";
 import Experience from "./components/mvp/Experience";
 import Skills from "./components/mvp/Skills";
 import Testimonials from "./components/mvp/Testimonials";
@@ -36,7 +37,8 @@ export default function App() {
       <main>
         <Hero profile={profile} />
         <Work projects={projects.data} failed={projects.failed} retry={projects.retry} />
-        <About profile={profile} services={services} />
+        <About profile={profile} />
+        <Services services={services} />
         <Experience timeline={timeline.data} failed={timeline.failed} retry={timeline.retry} />
         <Skills skills={skills.data} failed={skills.failed} retry={skills.retry} projects={projects.data} />
         <Testimonials testimonials={testimonials} />

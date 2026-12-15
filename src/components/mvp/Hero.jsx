@@ -79,7 +79,7 @@ export default function Hero({ profile }) {
           </div>
         </div>
 
-        <div className="pointer-events-none select-none relative mt-2 w-[112%] -ml-[3%] md:w-[620px] md:mx-auto lg:m-0 lg:absolute lg:bottom-0 lg:left-[calc(50%-37.5svh)] lg:w-auto lg:h-[78%]">
+        <div className="pointer-events-none select-none relative mt-2 w-[112%] -ml-[3%] md:w-[620px] md:mx-auto lg:my-0 lg:mr-0 lg:absolute lg:bottom-0 lg:left-1/2 lg:-ml-[37.5svh] lg:w-auto lg:h-[78%]">
           <img
             ref={photo}
             src={ME}

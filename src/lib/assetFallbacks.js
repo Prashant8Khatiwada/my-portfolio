@@ -16,6 +16,7 @@ import nmbImg from "../assets/portfolio/nmb.webp";
 import movieImg from "../assets/portfolio/movie.webp";
 import benchupImg from "../assets/portfolio/benchup.webp";
 import gorkhaKagajImg from "../assets/portfolio/gorkhaKagaj.webp";
+import gorkhaKagajFull from "../assets/portfolio/gorkhaKagajFull.webp";
 
 import nirgunImg from "../assets/testimonials/nirgun.webp";
 import bibekImg from "../assets/testimonials/bibek.webp";
@@ -108,6 +109,10 @@ export function getProjectImage(title, remoteUrl) {
   }
   return null;
 }
+
+// The whole front page, top to bottom, for sites that can't be shown live.
+const FULL_PAGES = { "gorkha kagaj": gorkhaKagajFull };
+export const getFullPage = (title = "") => FULL_PAGES[title.trim().toLowerCase()] || null;
 
 /**
  * Resolves a testimonial's avatar URL:

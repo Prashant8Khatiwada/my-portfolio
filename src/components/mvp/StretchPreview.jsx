@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { getProjectColors } from "../../lib/assetFallbacks";
+import { embedUrl } from "../../lib/sites";
 
 const MIN = 320;
 
@@ -60,7 +61,7 @@ export default function StretchPreview({ project, onClose }) {
             </p>
           )}
           <iframe
-            src={project.live_url}
+            src={embedUrl(project)}
             title={`${project.title} at ${shown} pixels wide`}
             sandbox="allow-scripts allow-same-origin allow-forms"
             style={{ width: shown }}

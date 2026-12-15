@@ -2,9 +2,9 @@ import { letterWidths } from "./ElasticText";
 import { parseRange } from "./Experience";
 import { projectsUsing } from "./Skills";
 import { timeGap } from "./ContactForm";
-import { drumTurn } from "./Drum";
-import { titleLines } from "./Work";
-import { reword } from "../../lib/copy";
+import { drumTarget } from "./Drum";
+import { peopleAt } from "./Testimonials";
+import { isShown, reword, splitFeatured, withBackend } from "../../lib/copy";
 
 jest.mock("../../lib/supabase", () => ({ supabase: {} }));
 
@@ -37,19 +37,37 @@ test("time gap handles Nepal's 45 minutes in both directions", () => {
   expect(timeGap(345)).toMatch(/same time/);
 });
 
-test("the drum starts on the first project, ends on the last and rests on each", () => {
-  expect(drumTurn(-1, 12)).toBe(0);
-  expect(drumTurn(2, 12)).toBe(11);
-  expect(drumTurn(3.1 / 11, 12)).toBe(3);
+test("the ring follows the scroll, then settles on the nearest screen", () => {
+  expect(drumTarget(0.5, 10, true)).toBe(4.5);
+  expect(drumTarget(0.37, 10, false)).toBe(3);
+  expect(drumTarget(-1, 10, true)).toBe(0);
+  expect(drumTarget(2, 10, false)).toBe(9);
 });
 
-test("long titles break into two even lines", () => {
-  expect(titleLines("BenchUp")).toEqual(["BENCHUP"]);
-  expect(titleLines("Project Management System")).toEqual(["PROJECT", "MANAGEMENT SYSTEM"]);
+test("featured projects come in a set order and the rest keep theirs", () => {
+  const [featured, rest] = splitFeatured(["BenchUp", "FotosFolio", "Gorkha Kagaj", "Sawari Expert"].map((title) => ({ title })));
+  expect(featured.map((p) => p.title)).toEqual(["Sawari Expert", "Gorkha Kagaj", "FotosFolio"]);
+  expect(rest.map((p) => p.title)).toEqual(["BenchUp"]);
+});
+
+test("backend development is offered once, after the first service", () => {
+  const titles = (list) => withBackend(list).map((s) => s.title);
+  expect(titles([{ title: "Web" }, { title: "SEO" }])).toEqual(["Web", "Backend Development", "SEO"]);
+  expect(titles([{ title: "Backend Development" }])).toEqual(["Backend Development"]);
 });
 
 test("old database text is replaced and newly written text is left alone", () => {
-  expect(reword("Providing expert advice on technology stacks")).toMatch(/second opinion/);
+  expect(reword("Providing expert advice on technology stacks")).toMatch(/stuck on/);
   expect(reword("Something typed in the admin")).toBe("Something typed in the admin");
   expect(reword(undefined)).toBeUndefined();
+});
+
+test("each testimonial is fully read before the next one slides in", () => {
+  expect(peopleAt(0, 4)).toEqual({ turn: 0, person: 0, read: 0 });
+  expect(peopleAt(0.62 / 4, 4)).toEqual({ turn: 0, person: 0, read: 1 });
+  expect(peopleAt(1, 4)).toEqual({ turn: 3, person: 3, read: 1 });
+});
+
+test("projects taken off the site stay off", () => {
+  expect(["ZipIt", "Creatopedia", "BenchUp"].filter((title) => isShown({ title }))).toEqual(["BenchUp"]);
 });

@@ -5,7 +5,7 @@ import useScrub, { between } from "../../hooks/useScrub";
 
 const FALLBACK = "I build the whole product, from the database schema to the last pixel that moves.";
 
-export default function About({ profile, services }) {
+export default function About({ profile }) {
   const wrap = useRef(null);
   const top = useRef(null);
   const bottom = useRef(null);
@@ -66,29 +66,6 @@ export default function About({ profile, services }) {
         </div>
       </div>
 
-      {services?.length > 0 && (
-        <div id="services" data-tone="ground" className="bg-ground text-ink">
-          <h2 className="display text-5xl md:text-8xl px-5 md:px-10 pt-[10svh] pb-[8svh]">What you can hire me for</h2>
-          {/* Each service slides over the last and leaves its title showing, warming towards the next section. */}
-          <ol>
-            {services.map((service, i) => (
-              <li
-                key={service.id}
-                style={{
-                  "--row": i,
-                  background: `color-mix(in srgb, var(--hero) ${(i / Math.max(services.length - 1, 1)) * 100}%, var(--ground))`,
-                }}
-                className="service"
-              >
-                <h3 className="service-title">{service.title}</h3>
-                <p className="text-xl md:text-[min(2.7vw,2.6rem)] font-medium leading-snug service-text">{reword(service.description)}</p>
-              </li>
-            ))}
-            {/* Holds the finished stack on screen for a moment. */}
-            <li aria-hidden="true" className="h-[30svh] bg-hero" />
-          </ol>
-        </div>
-      )}
     </section>
   );
 }

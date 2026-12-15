@@ -1,25 +1,14 @@
 import React, { useEffect, useRef, useState } from "react";
-import { getProjectImage } from "../../lib/assetFallbacks";
 import { points, projectLine } from "../../lib/copy";
+import { embedUrl, host } from "../../lib/sites";
+import LiveWindow from "./LiveWindow";
 import StretchPreview from "./StretchPreview";
-
-// Only these sites let other pages embed them; the rest refuse and would show a blank frame.
-const EMBEDDABLE = ["benchup.ai", "fotosfolio.com"];
-
-export function host(url) {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return "";
-  }
-}
 
 /** Everything about one project, sliding up over the page. */
 export default function ProjectSheet({ project, onClose }) {
   const dialog = useRef(null);
   const [resizing, setResizing] = useState(false);
   const site = host(project.live_url);
-  const image = getProjectImage(project.title, project.image_url);
 
   useEffect(() => {
     const node = dialog.current;
@@ -56,7 +45,7 @@ export default function ProjectSheet({ project, onClose }) {
                 {site && (
                   <a href={project.live_url} target="_blank" rel="noopener noreferrer" className="button">Visit {site}</a>
                 )}
-                {EMBEDDABLE.includes(site) && (
+                {embedUrl(project) && (
                   <button type="button" onClick={() => setResizing(true)} className="link">Resize it live</button>
                 )}
                 {project.github_url && (
@@ -64,7 +53,7 @@ export default function ProjectSheet({ project, onClose }) {
                 )}
               </div>
             </div>
-            {image && <img src={image} alt={`${project.title} interface`} className="lg:col-span-7 w-full" />}
+            <LiveWindow project={project} live className="lg:col-span-7" />
           </div>
           <h3 className="text-2xl font-extrabold mt-12 mb-4">How it was built</h3>
           <ul className="grid md:grid-cols-2 gap-x-14 gap-y-6">

@@ -19,6 +19,7 @@ export function timeGap(visitorOffset) {
 
 export default function ContactForm() {
   const section = useRef(null);
+  const card = useRef(null);
   const [form, setForm] = useState(EMPTY);
   const [status, setStatus] = useState("idle"); // idle, loading, success, error
   const time = new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Kathmandu", hour: "2-digit", minute: "2-digit" });
@@ -26,13 +27,17 @@ export default function ContactForm() {
   useScrub(section, (p) => {
     const entered = 1 + p * Math.max(section.current.offsetHeight / window.innerHeight - 1, 1);
     section.current.style.setProperty("--swell", 1 - between(entered, 0.2, 0.9));
+    card.current.style.transform = `rotate(${-9 + 12 * between(entered, 0.6, 1.8)}deg)`;
   });
 
   const field = (name) => ({
     name,
     required: true,
     value: form[name],
-    onChange: (e) => setForm({ ...form, [name]: e.target.value }),
+    onChange: (e) => {
+      setForm({ ...form, [name]: e.target.value });
+      if (status !== "loading") setStatus("idle");
+    },
     className: "field",
   });
 
@@ -56,11 +61,15 @@ export default function ContactForm() {
     }
   };
 
+  const first = form.name.trim().split(" ")[0];
   return (
-    <section id="contact" ref={section} data-tone="hero" aria-labelledby="contact-title" className="swell relative z-10 bg-hero text-hero-ink px-5 md:px-10 pt-[18svh] pb-24">
-      <h2 id="contact-title" className="display text-[15.5vw] whitespace-nowrap mb-12 md:mb-16">Write to me</h2>
-      <div className="grid lg:grid-cols-12 gap-14">
-        <form onSubmit={handleSubmit} className="lg:col-span-7 text-2xl md:text-4xl leading-snug space-y-8">
+    <section id="contact" ref={section} data-tone="deep" aria-labelledby="contact-title" className="swell relative z-10 bg-deep text-deep-ink px-5 md:px-10 pt-[18svh] pb-[calc(14vw_+_5rem)]">
+      <h2 id="contact-title" className="display text-[15.5vw] whitespace-nowrap text-pop mb-5 md:mb-8">Write to me</h2>
+      <p className="text-xl md:text-3xl font-medium leading-snug max-w-[30em] mb-12 md:mb-20">
+        Hiring, or got something to build? Fill in the blanks and the postcard writes itself.
+      </p>
+      <div className="grid lg:grid-cols-2 gap-14 lg:gap-20 items-center">
+        <form onSubmit={handleSubmit} className="text-2xl md:text-4xl leading-snug space-y-8">
           <label className="block">
             Hi Prashant, I&rsquo;m
             <input type="text" autoComplete="name" placeholder="your name" {...field("name")} />
@@ -73,21 +82,38 @@ export default function ContactForm() {
             You can reach me at
             <input type="email" autoComplete="email" placeholder="you@company.com" {...field("email")} />
           </label>
-          <button type="submit" disabled={status === "loading"} className="button text-2xl font-bold disabled:opacity-60">
-            {status === "loading" ? "Sending…" : "Send message"}
+          <button type="submit" disabled={status === "loading"} className="button button-hero text-2xl font-bold disabled:opacity-60">
+            {status === "loading" ? "Sending…" : "Send it"}
           </button>
           <p role="status" className="text-xl font-semibold min-h-[1.5em]">
-            {status === "success" && "Message sent. I’ll reply by email."}
+            {status === "success" && "It’s on its way. I’ll reply by email."}
             {status === "error" && `That didn’t send. Please email me at ${EMAIL} instead.`}
           </p>
         </form>
-        <div className="lg:col-span-5 text-xl md:text-2xl space-y-6">
-          <p>
-            <a href={`mailto:${EMAIL}`} className="link font-bold break-all">{EMAIL}</a>
+        <div>
+          <div ref={card} aria-hidden="true" className="postcard-tilt">
+            <div className="postcard" data-sent={status === "success" || undefined}>
+              <p className="postcard-message">{form.message || "Dear Prashant, we have a role we think you’d like…"}</p>
+              <div className="postcard-address">
+                <svg viewBox="0 0 120 140" className="stamp">
+                  <rect x="4" y="4" width="112" height="132" strokeDasharray="7 6" />
+                  <circle cx="84" cy="42" r="13" className="fill-a" />
+                  <path className="fill-ink" d="M14 100 46 48l16 24 12-15 32 43Z" />
+                  <path className="fill-b" d="m46 48-12 20 9 6 6-6 6 7 5-6Z" />
+                  <text x="60" y="124" textAnchor="middle">{time}</text>
+                </svg>
+                <p>Prashant Khatiwada</p>
+                <p>Kathmandu, Nepal</p>
+                <p>From {first || "you"}</p>
+              </div>
+            </div>
+          </div>
+          <p className="mt-10 text-lg md:text-xl">
+            Or directly: <a href={`mailto:${EMAIL}`} className="link font-bold break-all">{EMAIL}</a>,{" "}
+            <a href="tel:+9779762713987" className="link font-bold whitespace-nowrap">+977 9762713987</a>.
             <br />
-            <a href="tel:+9779762713987" className="link font-bold">+977 9762713987</a>
+            It&rsquo;s {time} here, {timeGap(-new Date().getTimezoneOffset())}.
           </p>
-          <p>It&rsquo;s {time} in Kathmandu, {timeGap(-new Date().getTimezoneOffset())}.</p>
         </div>
       </div>
     </section>

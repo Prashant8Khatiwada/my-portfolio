@@ -1,72 +1,113 @@
-import React, { useMemo, useRef, useState } from "react";
-import { getProjectColors, getProjectImage } from "../../lib/assetFallbacks";
+import React, { useEffect, useRef, useState } from "react";
 import { projectLine } from "../../lib/copy";
-import useScene from "../../hooks/useScene";
-import useScrub, { clamp } from "../../hooks/useScrub";
-import ElasticText from "./ElasticText";
+import { embedUrl, host } from "../../lib/sites";
+import { clamp, prefersStill } from "../../hooks/useScrub";
+import LiveWindow from "./LiveWindow";
 
-/** Which screen faces forward, 0 to count - 1. It rests on each one before turning to the next. */
-export function drumTurn(progress, count) {
+/**
+ * Where the ring should be, counted in screens. It follows the scroll exactly while that moves, and
+ * once it stops, the screen nearest the front comes to the middle.
+ */
+export function drumTarget(progress, count, moving) {
   const at = clamp(progress) * (count - 1);
-  const whole = Math.floor(at);
-  const t = clamp((at - whole - 0.2) / 0.6);
-  return whole + t * t * (3 - 2 * t);
+  return moving ? at : Math.round(at);
 }
 
+/** Screens standing in a level ring that turns as you scroll. */
 export default function Drum({ projects, onOpen }) {
   const wrap = useRef(null);
-  const canvas = useRef(null);
-  const state = useRef({ turn: 0, enter: 0 }).current;
+  const ring = useRef(null);
   const [active, setActive] = useState(0);
-  const items = useMemo(
-    () =>
-      projects.map((p) => ({
-        title: p.title,
-        image: getProjectImage(p.title, p.image_url),
-        colors: getProjectColors(p.title),
-      })),
-    [projects],
-  );
-  const live = useScene(canvas, "createDrum", items, state);
+  const [visited, setVisited] = useState([]);
   const project = projects[active];
-  const letters = useMemo(() => [...project.title.toUpperCase()], [project.title]);
+  const step = 360 / projects.length;
+  // Distance from the middle of the ring to each screen, in screen widths, with a small gap between them.
+  const depth = 0.54 / Math.tan(Math.PI / projects.length);
 
-  useScrub(wrap, (p) => {
-    state.enter = clamp(1 + p * 4);
-    state.turn = drumTurn(p, projects.length);
-    setActive(Math.round(state.turn));
-  });
+  useEffect(() => {
+    const count = projects.length;
+    let turn = null;
+    let progress = 0;
+    let movedAt = 0;
+    let frame = 0;
+
+    const tick = (now) => {
+      frame = requestAnimationFrame(tick);
+      const box = wrap.current.getBoundingClientRect();
+      const p = -box.top / (box.height - window.innerHeight);
+      if (p !== progress) movedAt = now;
+      progress = p;
+      const target = drumTarget(p, count, now - movedAt < 130);
+      const before = turn;
+      turn = turn === null || prefersStill() ? target : turn + (target - turn) * 0.11;
+      if (Math.abs(target - turn) < 0.0005) turn = target;
+      if (turn === before) return;
+
+      ring.current.style.transform = `translateZ(calc(var(--w) * ${-depth})) rotateY(${-turn * step}deg)`;
+      [...ring.current.children].forEach((panel, i) => {
+        const away = Math.abs(((i - turn + count * 1.5) % count) - count / 2);
+        panel.style.visibility = away * step > 85 ? "hidden" : "";
+        panel.style.setProperty("--dim", Math.min(away, 1) * 0.6);
+      });
+      setActive(Math.round(turn));
+    };
+    const seen = new IntersectionObserver(([entry]) => {
+      cancelAnimationFrame(frame);
+      if (entry.isIntersecting) frame = requestAnimationFrame(tick);
+    });
+    seen.observe(wrap.current);
+    return () => {
+      seen.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [projects.length, step, depth]);
+
+  // Load a live site only once its screen has settled at the front.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (wrap.current.getBoundingClientRect().top < window.innerHeight) setVisited((list) => (list.includes(project.id) ? list : [...list, project.id]));
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [project.id]);
 
   const goTo = (i) => {
     const box = wrap.current.getBoundingClientRect();
     const room = box.height - window.innerHeight;
-    window.scrollTo({ top: window.scrollY + box.top + (i / (projects.length - 1)) * room });
+    window.scrollTo({ top: window.scrollY + box.top + (i / Math.max(projects.length - 1, 1)) * room });
   };
 
+  const site = host(project.live_url);
   return (
-    <div ref={wrap} style={{ height: `${100 + projects.length * 32}svh` }} className="relative mt-[10svh]">
-      <div className="sticky top-0 h-[100svh] overflow-hidden">
-        <h2 className="absolute z-20 top-[9svh] left-5 md:left-10 text-xl font-semibold">And {projects.length} more</h2>
-        <div key={project.id} aria-hidden="true" className="drum-name absolute inset-x-0 top-[15svh] lg:top-[12svh] px-4 md:px-8 text-pop">
-          <ElasticText letters={letters} maxHeight={0.3} />
-        </div>
-        {!live && items[active].image && (
-          <img src={items[active].image} alt="" className="absolute left-1/2 top-[52%] -translate-x-1/2 -translate-y-1/2 w-[78%] lg:w-[48%]" />
-        )}
-        <canvas ref={canvas} aria-hidden="true" onClick={() => onOpen(project)} className="absolute inset-0 w-full h-full cursor-pointer" />
-        <div className="absolute inset-x-0 bottom-0 px-5 md:px-10 pb-8 lg:pb-10 flex flex-col lg:flex-row lg:items-end justify-between gap-8 pointer-events-none">
-          <div className="lg:w-[30%] pointer-events-auto">
-            <p className="text-xl lg:text-2xl leading-snug font-medium mb-5 min-h-[4em] lg:min-h-0">{projectLine(project)}</p>
-            <button type="button" onClick={() => onOpen(project)} className="button button-hero text-lg font-bold">
-              Open {project.title}
-            </button>
+    <div ref={wrap} style={{ height: `${100 + projects.length * 36}svh` }} className="relative">
+      <div className="sticky top-0 h-[100svh] overflow-hidden flex flex-col pt-[11svh] pb-8 lg:pb-10">
+        <h2 className="display px-5 md:px-10 text-4xl md:text-6xl">And {projects.length} more</h2>
+        <div className="stage">
+          <div ref={ring} className="ring">
+            {projects.map((p, i) => (
+              <div key={p.id} className="ring-panel" inert={i === active ? undefined : ""} style={{ transform: `rotateY(${i * step}deg) translateZ(calc(var(--w) * ${depth}))` }}>
+                <LiveWindow
+                  project={p}
+                  live={visited.includes(p.id)}
+                  onPick={embedUrl(p) && i === active ? undefined : () => onOpen(p)}
+                  pickLabel={`Open ${p.title}`}
+                />
+              </div>
+            ))}
           </div>
-          <ul className="max-lg:sr-only grid grid-cols-3 gap-x-8 gap-y-0.5 pointer-events-auto font-medium">
+        </div>
+        <div className="px-5 md:px-10 grid lg:grid-cols-[1fr_auto] gap-x-16 items-end">
+          <div key={project.id} className="drum-text">
+            <h3 className="display text-4xl lg:text-6xl text-pop mb-2 lg:mb-3">{project.title}</h3>
+            <p className="text-lg lg:text-2xl leading-snug font-medium mb-4 max-w-[34em] max-lg:min-h-[3.9em]">{projectLine(project)}</p>
+            <div className="flex flex-wrap items-center gap-x-7 gap-y-3 text-lg font-bold">
+              <button type="button" onClick={() => onOpen(project)} className="button button-hero">How it was built</button>
+              {site && <a href={project.live_url} target="_blank" rel="noopener noreferrer" className="link">{site}</a>}
+            </div>
+          </div>
+          <ul className="max-lg:sr-only grid grid-cols-2 gap-x-8 text-lg font-medium">
             {projects.map((p, i) => (
               <li key={p.id}>
-                <button type="button" onClick={() => goTo(i)} aria-current={i === active || undefined} className="index-link">
-                  {p.title}
-                </button>
+                <button type="button" onClick={() => goTo(i)} aria-current={i === active || undefined} className="index-link">{p.title}</button>
               </li>
             ))}
           </ul>
