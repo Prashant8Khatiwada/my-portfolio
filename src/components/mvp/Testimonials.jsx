@@ -1,297 +1,44 @@
-import React from "react";
-import { motion } from "framer-motion";
-import { Quote } from "lucide-react";
-import { useTestimonials } from "../../hooks/useTestimonials";
+import React, { useState } from "react";
 import { getTestimonialAvatar } from "../../lib/assetFallbacks";
 
-export default function Testimonials() {
-  const { testimonials, loading } = useTestimonials();
-  const [activeIndex, setActiveIndex] = React.useState(0);
-  const [isPaused, setIsPaused] = React.useState(false);
-
-  React.useEffect(() => {
-    if (!testimonials.length) {
-      setActiveIndex(0);
-      return;
-    }
-
-    if (activeIndex > testimonials.length - 1) {
-      setActiveIndex(0);
-    }
-  }, [testimonials, activeIndex]);
-
-  // Auto-rotate testimonials
-  React.useEffect(() => {
-    if (isPaused || testimonials.length < 2) return;
-
-    const interval = setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % testimonials.length);
-    }, 5000);
-
-    return () => clearInterval(interval);
-  }, [isPaused, testimonials.length]);
-
-  const goToSlide = (index) => {
-    setActiveIndex(index);
-  };
-
-  const nextSlide = () => {
-    setActiveIndex((prev) => (prev + 1) % testimonials.length);
-  };
-
-  const prevSlide = () => {
-    setActiveIndex(
-      (prev) => (prev - 1 + testimonials.length) % testimonials.length,
-    );
-  };
+export default function Testimonials({ testimonials }) {
+  const [active, setActive] = useState(0);
+  if (!testimonials?.length) return null;
+  const person = testimonials[active] || testimonials[0];
+  const company = /[a-z]/i.test(person.company || "") ? person.company : "";
 
   return (
-    <section
-      id="testimonials"
-      className="relative py-32 overflow-hidden bg-gradient-to-b from-background via-card/20 to-background"
-    >
-      {/* Decorative background elements */}
-      <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute top-20 left-10 w-72 h-72 bg-primary/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-20 right-10 w-96 h-96 bg-accent/10 rounded-full blur-3xl" />
-      </div>
-
-      <div className="container mx-auto px-6 relative z-10">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-16"
-        >
-          <h2 className="text-5xl md:text-6xl font-bold mb-6 bg-gradient-to-r from-foreground via-primary to-foreground bg-clip-text text-transparent">
-            What People Say
-          </h2>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Trusted by colleagues and clients worldwide
-          </p>
-        </motion.div>
-
-        {loading && (
-          <p className="text-center text-muted-foreground mb-8">
-            Loading testimonials...
-          </p>
-        )}
-
-        {!loading && testimonials.length === 0 && (
-          <p className="text-center text-muted-foreground mb-8">
-            No testimonials available yet.
-          </p>
-        )}
-
-        {/* Carousel Container */}
-        {!loading && testimonials.length > 0 && (
-          <div
-            className="relative max-w-5xl mx-auto"
-            onMouseEnter={() => setIsPaused(true)}
-            onMouseLeave={() => setIsPaused(false)}
-          >
-            {/* Main Testimonial Cards - Stacked with perspective */}
-            <div className="relative h-[500px] md:h-[450px] flex items-center justify-center perspective-1000">
-              {testimonials.map((testimonial, index) => {
-                const offset = index - activeIndex;
-                const isActive = index === activeIndex;
-
-                return (
-                  <motion.div
-                    key={index}
-                    initial={false}
-                    animate={{
-                      x: `${offset * 100}%`,
-                      scale: isActive ? 1 : 0.85,
-                      opacity: Math.abs(offset) > 1 ? 0 : isActive ? 1 : 0.4,
-                      rotateY: offset * -15,
-                      z: isActive ? 100 : -100 * Math.abs(offset),
-                    }}
-                    transition={{
-                      duration: 0.6,
-                      ease: [0.32, 0.72, 0, 1],
-                    }}
-                    className="absolute inset-0 flex items-center justify-center"
-                    style={{
-                      pointerEvents: isActive ? "auto" : "none",
-                    }}
-                  >
-                    <div className="w-full max-w-3xl mx-auto px-4">
-                      {/* Glassmorphic Card */}
-                      <motion.div
-                        whileHover={{
-                          scale: 1.02,
-                          rotateY: 2,
-                          transition: { duration: 0.3 },
-                        }}
-                        className="relative backdrop-blur-xl bg-card/80 border border-border/50 rounded-3xl p-8 md:p-12 shadow-2xl hover:shadow-primary/20"
-                        style={{
-                          transformStyle: "preserve-3d",
-                        }}
-                      >
-                        {/* Large decorative quote */}
-                        <div className="absolute top-8 left-8 text-primary/20">
-                          <Quote
-                            className="w-20 h-20 md:w-24 md:h-24"
-                            strokeWidth={1.5}
-                          />
-                        </div>
-
-                        {/* Content */}
-                        <div className="relative z-10 space-y-6">
-                          {/* Testimonial Text */}
-                          <p className="text-lg md:text-xl text-foreground/90 leading-relaxed font-light italic pl-8 md:pl-12">
-                            "{testimonial.content}"
-                          </p>
-
-                          {/* Author Info */}
-                          <div className="flex items-center gap-6 pt-6 border-t border-border/30">
-                            <motion.div
-                              whileHover={{ scale: 1.1, rotate: 5 }}
-                              transition={{ type: "spring", stiffness: 400 }}
-                              className="relative flex-shrink-0"
-                            >
-                              <div className="w-20 h-20 rounded-2xl overflow-hidden border-2 border-primary/40 shadow-lg">
-                                {getTestimonialAvatar(testimonial.name, testimonial.avatar_url) ? (
-                                  <img
-                                    src={getTestimonialAvatar(testimonial.name, testimonial.avatar_url)}
-                                    alt={testimonial.name}
-                                    className="w-full h-full object-cover"
-                                  />
-                                ) : (
-                                  <div className="w-full h-full flex items-center justify-center bg-primary/10 text-primary font-bold text-xl">
-                                    {testimonial.name?.charAt(0) || "?"}
-                                  </div>
-                                )}
-                              </div>
-                              {/* Premium badge */}
-                              <div className="absolute -bottom-2 -right-2 w-8 h-8 bg-gradient-to-br from-primary to-accent rounded-full flex items-center justify-center border-2 border-card shadow-lg">
-                                <svg
-                                  className="w-4 h-4 text-primary-foreground"
-                                  fill="currentColor"
-                                  viewBox="0 0 20 20"
-                                >
-                                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                                </svg>
-                              </div>
-                            </motion.div>
-
-                            <div className="flex-1">
-                              <h4 className="text-xl font-bold mb-1 text-foreground">
-                                {testimonial.name}
-                              </h4>
-                              <p className="text-sm text-muted-foreground mb-1">
-                                {testimonial.role}
-                              </p>
-                              <p className="text-xs font-medium text-primary/80">
-                                {testimonial.company}
-                              </p>
-                            </div>
-
-                            {/* Rating stars */}
-                            <div className="hidden md:flex gap-1">
-                              {[...Array(testimonial.rating || 5)].map(
-                                (_, i) => (
-                                  <svg
-                                    key={i}
-                                    className="w-5 h-5 text-amber-400"
-                                    fill="currentColor"
-                                    viewBox="0 0 20 20"
-                                  >
-                                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                                  </svg>
-                                ),
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Shine effect */}
-                        <div className="absolute inset-0 rounded-3xl bg-gradient-to-br from-primary/10 via-transparent to-accent/10 opacity-0 hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
-                      </motion.div>
-                    </div>
-                  </motion.div>
-                );
-              })}
-            </div>
-
-            {/* Navigation Arrows */}
-            <div className="absolute top-1/2 -translate-y-1/2 left-0 right-0 flex justify-between px-4 pointer-events-none">
-              <motion.button
-                whileHover={{ scale: 1.1, x: -4 }}
-                whileTap={{ scale: 0.9 }}
-                onClick={prevSlide}
-                className="pointer-events-auto w-12 h-12 rounded-full bg-card/80 backdrop-blur-sm border border-border/50 flex items-center justify-center shadow-lg hover:bg-primary hover:border-primary hover:text-primary-foreground transition-all"
+    <section id="testimonials" aria-labelledby="testimonials-title" className="bg-rhodo text-ground py-20 md:py-28">
+      <h2 id="testimonials-title" className="display text-5xl md:text-7xl px-5 md:px-10 mb-10 md:mb-14">
+        What colleagues say
+      </h2>
+      <div className="grid lg:grid-cols-2 gap-10 lg:gap-16 px-5 md:px-10">
+        <div className="flex gap-2 h-[300px] md:h-[440px]">
+          {testimonials.map((t, i) => {
+            const photo = getTestimonialAvatar(t.name, t.avatar_url);
+            return (
+              <button
+                key={t.id}
+                type="button"
+                aria-pressed={i === active}
+                aria-label={`Read what ${t.name} says`}
+                onClick={() => setActive(i)}
+                onMouseEnter={() => setActive(i)}
+                style={{ flexGrow: i === active ? 4 : 1 }}
+                className="basis-0 min-w-0 overflow-hidden bg-ink text-ground font-extrabold text-4xl transition-[flex-grow] duration-500 ease-out"
               >
-                <svg
-                  className="w-6 h-6"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M15 19l-7-7 7-7"
-                  />
-                </svg>
-              </motion.button>
-              <motion.button
-                whileHover={{ scale: 1.1, x: 4 }}
-                whileTap={{ scale: 0.9 }}
-                onClick={nextSlide}
-                className="pointer-events-auto w-12 h-12 rounded-full bg-card/80 backdrop-blur-sm border border-border/50 flex items-center justify-center shadow-lg hover:bg-primary hover:border-primary hover:text-primary-foreground transition-all"
-              >
-                <svg
-                  className="w-6 h-6"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M9 5l7 7-7 7"
-                  />
-                </svg>
-              </motion.button>
-            </div>
-            {/* Progress Dots */}
-            <div className="flex justify-center gap-3 mt-12">
-              {testimonials.map((_, index) => (
-                <motion.button
-                  key={index}
-                  onClick={() => goToSlide(index)}
-                  className="group relative"
-                  whileHover={{ scale: 1.2 }}
-                  whileTap={{ scale: 0.9 }}
-                >
-                  <div
-                    className={`w-3 h-3 rounded-full transition-all duration-300 ${
-                      index === activeIndex
-                        ? "bg-primary scale-110"
-                        : "bg-muted-foreground/30 hover:bg-muted-foreground/50"
-                    }`}
-                  />
-                  {index === activeIndex && (
-                    <motion.div
-                      layoutId="activeIndicator"
-                      className="absolute inset-0 rounded-full ring-2 ring-primary ring-offset-2 ring-offset-background"
-                      transition={{
-                        type: "spring",
-                        stiffness: 300,
-                        damping: 30,
-                      }}
-                    />
-                  )}
-                </motion.button>
-              ))}
-            </div>
-          </div>
-        )}
+                {photo ? <img src={photo} alt="" loading="lazy" className="w-full h-full object-cover object-top" /> : t.name[0]}
+              </button>
+            );
+          })}
+        </div>
+        <figure aria-live="polite" className="flex flex-col justify-between gap-8 lg:min-h-[440px]">
+          <blockquote className="text-xl md:text-[1.7rem] leading-snug font-medium">{person.content}</blockquote>
+          <figcaption>
+            <span className="block text-3xl font-extrabold">{person.name}</span>
+            {[person.role, company].filter(Boolean).join(", ")}
+          </figcaption>
+        </figure>
       </div>
     </section>
   );

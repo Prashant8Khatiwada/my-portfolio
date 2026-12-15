@@ -38,7 +38,7 @@ const legacyProjects = [
         tags: ["React", "Next.js", "Cloud Storage"],
         liveUrl: "https://fotosfolio.com/",
         githubUrl: null,
-        imageFile: "src/assets/portfolio/fotosfolio.png",
+        imageFile: "src/assets/portfolio/fotosfolio.webp",
         featured: true,
     },
     {
@@ -48,7 +48,7 @@ const legacyProjects = [
         tags: ["React", "Node.js", "Google Maps API"],
         liveUrl: "https://sawariexpert.com/",
         githubUrl: null,
-        imageFile: "src/assets/portfolio/sawari.png",
+        imageFile: "src/assets/portfolio/sawari.webp",
         featured: true,
     },
     {
@@ -58,7 +58,7 @@ const legacyProjects = [
         tags: ["React", "Banking API", "Security"],
         liveUrl: "https://www.kumaribank.com/en/personal-banking",
         githubUrl: null,
-        imageFile: "src/assets/portfolio/kumari.png",
+        imageFile: "src/assets/portfolio/kumari.webp",
         featured: true,
     },
     {
@@ -68,7 +68,7 @@ const legacyProjects = [
         tags: ["React", "Node.js", "MongoDB"],
         liveUrl: "http://abroadinst.com",
         githubUrl: null,
-        imageFile: "src/assets/portfolio/abroadInstitute.png",
+        imageFile: "src/assets/portfolio/abroadInstitute.webp",
         featured: true,
     },
     {
@@ -78,7 +78,7 @@ const legacyProjects = [
         tags: ["React", "FinTech", "Secure Auth"],
         liveUrl: "https://pacificbank.peacenepal.com",
         githubUrl: null,
-        imageFile: "src/assets/portfolio/pacific.png",
+        imageFile: "src/assets/portfolio/pacific.webp",
         featured: true,
     },
     {
@@ -88,7 +88,7 @@ const legacyProjects = [
         tags: ["React", "Charts.js", "Finance"],
         liveUrl: "https://uat.wealthpandit.com",
         githubUrl: null,
-        imageFile: "src/assets/portfolio/wealthPandit.png",
+        imageFile: "src/assets/portfolio/wealthPandit.webp",
         featured: true,
     },
     {
@@ -98,7 +98,7 @@ const legacyProjects = [
         tags: ["React", "YouTube API", "Material UI"],
         liveUrl: "https://p-youtube-clone.netlify.app",
         githubUrl: null,
-        imageFile: "src/assets/portfolio/youtube_clone.png",
+        imageFile: "src/assets/portfolio/youtube_clone.webp",
         featured: false,
     },
     {
@@ -107,7 +107,7 @@ const legacyProjects = [
         tags: ["React", "Firebase", "Social"],
         liveUrl: "https://enimto.com/en",
         githubUrl: null,
-        imageFile: "src/assets/portfolio/enimto.png",
+        imageFile: "src/assets/portfolio/enimto.webp",
         featured: false,
     },
 ];
@@ -119,7 +119,7 @@ const legacyTestimonials = [
         company: "Blueneon Technology",
         content:
             "Prashant delivered reliable and scalable frontend solutions using React, Next.js, and TypeScript during his time at Blueneon Technology. His work on Fotosfolio and our service-management platform reduced load times, improved UI quality, and helped us ship features faster. He works independently, communicates clearly, and consistently meets technical expectations.",
-        avatarFile: "src/assets/testimonials/nirgun.png",
+        avatarFile: "src/assets/testimonials/nirgun.webp",
         rating: 5,
         active: true,
     },
@@ -129,7 +129,7 @@ const legacyTestimonials = [
         company: "International/Foreign Company",
         content:
             "I've collaborated with Prashant on multiple frontend-backend integrations, and he consistently delivered clean, maintainable code. His understanding of APIs, frontend performance, and TypeScript helped our cross-platform features work smoothly. Easy to coordinate with, detail-oriented, and dependable on delivery timelines.",
-        avatarFile: "src/assets/testimonials/bibek.jpg",
+        avatarFile: "src/assets/testimonials/bibek.webp",
         rating: 5,
         active: true,
     },
@@ -139,7 +139,7 @@ const legacyTestimonials = [
         company: "Blueneon Technology",
         content:
             "Prashant was efficient and precise in implementing UI features that aligned smoothly with our backend systems. He understands API logic well, catches edge-cases early, and ensures the frontend remains stable and optimized. His collaboration and communication made integration work straightforward.",
-        avatarFile: "src/assets/testimonials/ayush.png",
+        avatarFile: "src/assets/testimonials/ayush.webp",
         rating: 5,
         active: true,
     },
@@ -149,7 +149,7 @@ const legacyTestimonials = [
         company: "-",
         content:
             "I've worked with Prashant on several projects where his frontend delivery ensured a smooth and predictable QA process. His stable React and TypeScript implementations were consistent and easy to test, significantly reducing regression issues and enhancing overall release quality. He communicates clearly, responds promptly to feedback, and collaborates effectively during debugging and validation.",
-        avatarFile: "src/assets/testimonials/shukla.png",
+        avatarFile: "src/assets/testimonials/shukla.webp",
         rating: 5,
         active: true,
     },

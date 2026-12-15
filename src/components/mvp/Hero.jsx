@@ -1,125 +1,77 @@
-import React from "react";
-import { motion } from "framer-motion";
-import { ArrowRight, Github, Linkedin, Mail } from "lucide-react";
-import { fadeIn, slideUp } from "../../lib/animations";
+import React, { useState } from "react";
 import ME from "../../assets/hero-me.webp";
-import DotMorphButton from "./DotMorphButton";
-import Magnetic from "./Magnetic";
+import ElasticText from "./ElasticText";
+
+const SCRIPTS = {
+  en: { letters: [..."PRASHANT"], lang: "en", swap: "नेपालीमा" },
+  // Split by syllable: Devanagari conjuncts break if separated.
+  ne: { letters: ["प्र", "शा", "न्त"], lang: "ne", swap: "In English" },
+};
 
 export default function Hero({ profile }) {
+  const [script, setScript] = useState("en");
+  const { letters, lang, swap } = SCRIPTS[script];
   const name = profile?.name || "Prashant Khatiwada";
   const title = profile?.title || "Frontend Developer";
-  const description = profile?.description || "I have a strong curiosity and creative mindset that drives me to find innovative solutions. Passionate React developer skilled at creating polished and effective web solutions.";
+  const description =
+    profile?.description ||
+    "I build the whole product, from the database schema to the last pixel that moves.";
   const availability = profile?.availability_status || "Available for freelance work";
-  const github = profile?.github_url || "https://github.com/Prashant8Khatiwada";
-  const linkedin = profile?.linkedin_url || "https://www.linkedin.com/in/prashant-khatiwada-a0b99a184/";
-  const email = profile?.email || "prashantkhatiwada21@gmail.com";
 
   return (
-    <section className="relative min-h-screen flex items-center justify-center overflow-hidden bg-gradient-to-br from-background via-background to-background pt-20 md:pt-0">
-      {/* Animated background elements */}
-      {/* Background elements */}
-
-      <div className="container relative z-10 px-6 py-12 mx-auto">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-12">
-          {/* Text Content */}
-          <div className="flex-1 text-center md:text-left">
-            {/* Badge */}
-            <motion.div {...fadeIn} className="inline-block mb-8">
-              <DotMorphButton label={availability} />
-            </motion.div>
-
-            {/* Main heading */}
-            <motion.div {...slideUp}>
-              <h2 className="text-xl md:text-2xl font-medium text-muted-foreground mb-2">
-                Hello I'm
-              </h2>
-              <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold mb-4 text-foreground">
-                {name}
-              </h1>
-              <h3 className="text-2xl md:text-3xl font-semibold text-primary mb-6">
-                {title}
-              </h3>
-            </motion.div>
-
-            <motion.p
-              {...slideUp}
-              transition={{ delay: 0.2 }}
-              className="text-lg text-muted-foreground mb-8 max-w-xl mx-auto md:mx-0"
-            >
-              {description}
-            </motion.p>
-
-            {/* CTA Buttons */}
-            <motion.div
-              {...slideUp}
-              transition={{ delay: 0.4 }}
-              className="flex flex-col sm:flex-row gap-4 justify-center md:justify-start items-center mb-12"
-            >
-              <a
-                href="#contact"
-                className="group inline-flex items-center gap-2 px-8 py-4 bg-primary text-primary-foreground rounded-lg font-semibold hover:bg-primary/90 transition-all hover:scale-105 hover:shadow-lg hover:shadow-primary/20"
-              >
-                Let's Talk
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </a>
-              <a
-                href="#portfolio"
-                className="inline-flex items-center gap-2 px-8 py-4 bg-card text-foreground border-2 border-border rounded-lg font-semibold hover:border-primary hover:bg-primary/5 transition-all hover:scale-105"
-              >
-                View Work
-              </a>
-            </motion.div>
-
-            {/* Social Links */}
-            <motion.div
-              {...fadeIn}
-              className="flex gap-4 justify-center md:justify-start"
-            >
-              {[
-                { icon: Github, href: github },
-                {
-                  icon: Linkedin,
-                  href: linkedin,
-                },
-                { icon: Mail, href: email.startsWith("mailto:") ? email : `mailto:${email}` },
-              ].map((social, index) => {
-                const Icon = social.icon;
-                return (
-                  <Magnetic key={index}>
-                    <a
-                      href={social.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="p-3 rounded-full bg-card border border-border hover:border-primary hover:bg-primary/10 transition-all hover:scale-110 hover:shadow-lg hover:shadow-primary/20 block"
-                    >
-                      <Icon className="w-5 h-5" />
-                    </a>
-                  </Magnetic>
-                );
-              })}
-            </motion.div>
-          </div>
-
-          {/* Image */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.5 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.5 }}
-            className="flex-1 relative max-w-md mx-auto md:max-w-none"
+    <section
+      id="home"
+      className="relative overflow-hidden bg-hero text-hero-ink flex flex-col lg:h-[calc(100svh-3.5rem)] lg:min-h-[620px] lg:max-h-[1000px]"
+    >
+      <h1 className="sr-only">
+        {name}, {title}
+      </h1>
+      <div className="px-4 md:px-8 pt-8 md:pt-10">
+        <div className="h-[17vw] md:h-[16vw] flex items-center">
+          <ElasticText key={script} letters={letters} lang={lang} className="w-full" maxSize={script === "ne" ? window.innerWidth * 0.2 : undefined} />
+        </div>
+        <div className="flex justify-end mt-2">
+          <button
+            type="button"
+            onClick={() => setScript(script === "en" ? "ne" : "en")}
+            lang={script === "en" ? "ne" : "en"}
+            className="underline decoration-2 underline-offset-4 font-semibold py-1"
           >
-            <div className="relative z-10 w-full aspect-square rounded-full overflow-hidden border-4 border-primary/20 bg-gradient-to-b from-primary/10 to-transparent">
-              <img
-                src={ME}
-                alt="Prashant Khatiwada"
-                className="w-full h-full object-cover object-top pt-4 hover:scale-105 transition-transform duration-500"
-              />
-            </div>
-            {/* Decorative circles */}
-            <div className="absolute inset-0 -z-10 bg-gradient-to-tr from-primary/10 to-accent/10 rounded-full blur-2xl transform scale-110" />
-          </motion.div>
+            {swap}
+          </button>
         </div>
       </div>
+
+      <div className="relative z-10 flex-1 flex flex-col lg:flex-row lg:justify-between lg:items-end gap-8 px-5 md:px-10 pt-6 lg:pb-12">
+        <div className="lg:w-[27%]">
+          <p className="display text-3xl lg:text-4xl mb-4">{title} in Kathmandu</p>
+          <p className="max-w-sm">{description}</p>
+        </div>
+        <div className="lg:w-[24%] flex flex-col items-start gap-4">
+          <p className="max-w-xs">{availability}.</p>
+          <div className="flex flex-wrap gap-x-6 gap-y-3 items-center text-xl font-bold">
+            <a href="#work" className="bg-hero-ink text-hero px-5 py-3">
+              <span className="stretch" data-text="See the work">See the work</span>
+            </a>
+            <a
+              href={`${process.env.PUBLIC_URL}/CV/Prashant_Khatiwada_Fullstack.pdf`}
+              download
+              className="underline decoration-2 underline-offset-4 py-3"
+            >
+              Download CV
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <img
+        src={ME}
+        alt={`${name}, in sunglasses and a navy bomber jacket`}
+        width="1200"
+        height="1200"
+        fetchpriority="high"
+        className="pointer-events-none select-none relative mx-auto mt-2 w-[112%] max-w-none -ml-[3%] md:w-[620px] md:mx-auto lg:m-0 lg:absolute lg:bottom-0 lg:left-1/2 lg:-translate-x-[48%] lg:w-auto lg:h-[78%]"
+      />
     </section>
   );
 }

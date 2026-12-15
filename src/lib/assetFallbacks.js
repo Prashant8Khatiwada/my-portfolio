@@ -1,26 +1,26 @@
-import runmycrewImg from "../assets/portfolio/runmycrew.png";
-import taskmeshImg from "../assets/portfolio/taskmesh.png";
-import fotosfolioImg from "../assets/portfolio/fotosfolio.png";
-import sawariImg from "../assets/portfolio/sawari.png";
-import kumariImg from "../assets/portfolio/kumari.png";
-import abroadImg from "../assets/portfolio/abroadInstitute.png";
-import creatopediaImg from "../assets/portfolio/creatopedia.png";
-import zipitImg from "../assets/portfolio/zipit.png";
-import pacificImg from "../assets/portfolio/pacific.png";
-import wealthPanditImg from "../assets/portfolio/wealthPandit.png";
-import enimtoImg from "../assets/portfolio/enimto.png";
-import youtubeCloneImg from "../assets/portfolio/youtube_clone.png";
-import agricultureBankImg from "../assets/portfolio/agricultureBank.png";
-import tickticketingImg from "../assets/portfolio/tickticketing.png";
-import nmbImg from "../assets/portfolio/nmb.png";
-import movieImg from "../assets/portfolio/movie.png";
-import benchupImg from "../assets/portfolio/benchup.png";
-import gorkhaKagajImg from "../assets/portfolio/gorkhaKagaj.png";
+import runmycrewImg from "../assets/portfolio/runmycrew.webp";
+import taskmeshImg from "../assets/portfolio/taskmesh.webp";
+import fotosfolioImg from "../assets/portfolio/fotosfolio.webp";
+import sawariImg from "../assets/portfolio/sawari.webp";
+import kumariImg from "../assets/portfolio/kumari.webp";
+import abroadImg from "../assets/portfolio/abroadInstitute.webp";
+import creatopediaImg from "../assets/portfolio/creatopedia.webp";
+import zipitImg from "../assets/portfolio/zipit.webp";
+import pacificImg from "../assets/portfolio/pacific.webp";
+import wealthPanditImg from "../assets/portfolio/wealthPandit.webp";
+import enimtoImg from "../assets/portfolio/enimto.webp";
+import youtubeCloneImg from "../assets/portfolio/youtube_clone.webp";
+import agricultureBankImg from "../assets/portfolio/agricultureBank.webp";
+import tickticketingImg from "../assets/portfolio/tickticketing.webp";
+import nmbImg from "../assets/portfolio/nmb.webp";
+import movieImg from "../assets/portfolio/movie.webp";
+import benchupImg from "../assets/portfolio/benchup.webp";
+import gorkhaKagajImg from "../assets/portfolio/gorkhaKagaj.webp";
 
-import nirgunImg from "../assets/testimonials/nirgun.png";
-import bibekImg from "../assets/testimonials/bibek.jpg";
-import ayushImg from "../assets/testimonials/ayush.png";
-import shuklaImg from "../assets/testimonials/shukla.png";
+import nirgunImg from "../assets/testimonials/nirgun.webp";
+import bibekImg from "../assets/testimonials/bibek.webp";
+import ayushImg from "../assets/testimonials/ayush.webp";
+import shuklaImg from "../assets/testimonials/shukla.webp";
 
 const PROJECT_IMAGE_MAP = {
   runmycrew: runmycrewImg,
@@ -64,6 +64,29 @@ const TESTIMONIAL_AVATAR_MAP = {
   "mritunjay sukla": shuklaImg,
   shukla: shuklaImg,
 };
+
+// Background and text colour per project, taken from each product's own branding.
+const PROJECT_COLORS = {
+  benchup: ["#F1E5D3", "#2A1B16"],
+  "gorkha kagaj": ["#C8101A", "#FFFFFF"],
+  "project management system": ["#1F4FD8", "#FFFFFF"],
+  runmycrew: ["#0D0E12", "#FFFFFF"],
+  "unicore pedant": ["#0E5A47", "#FFFFFF"],
+  fotosfolio: ["#6E1216", "#FFFFFF"],
+  "sawari expert": ["#F79A1C", "#1B1206"],
+  "abroad institute": ["#14304D", "#FFFFFF"],
+  zipit: ["#27C767", "#06210F"],
+  creatopedia: ["#E0448F", "#22030F"],
+  "kumari bank": ["#0A6C8F", "#FFFFFF"],
+  "e-nimto": ["#FF5E43", "#2A0802"],
+  "pacific regional bank": ["#1414D2", "#FFFFFF"],
+  "wealth pandit": ["#0A2472", "#FFFFFF"],
+  "youtube clone": ["#E30613", "#FFFFFF"],
+};
+
+export function getProjectColors(title = "") {
+  return PROJECT_COLORS[title.trim().toLowerCase()] || ["#171B2E", "#FFFFFF"];
+}
 
 /**
  * Resolves a project's image URL:

@@ -1,0 +1,139 @@
+/* Public site theme. Day is marigold and jacket navy; night is rhododendron red. */
+.site {
+  --hero: #ffb11b;
+  --hero-ink: #171b2e;
+  --ground: #f2f5f8;
+  --ink: #171b2e;
+  --soft: #4d546b;
+  --line: #c9d1db;
+  --horizon: #a5d3f7;
+  --horizon-ink: #171b2e;
+  --rhodo: #c9174a;
+  --deep: #171b2e;
+  --deep-ink: #f2f5f8;
+  --bar: #a5d3f7;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: "Anek Latin", "Anek Devanagari", system-ui, sans-serif;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+.dark .site {
+  --hero: #b3163f;
+  --hero-ink: #fff3dc;
+  --ground: #12162a;
+  --ink: #eef1f8;
+  --soft: #a9b1c9;
+  --line: #333a57;
+  --horizon: #24376f;
+  --horizon-ink: #eef1f8;
+  --rhodo: #ff7d9c;
+  --deep: #0a0d1a;
+  --deep-ink: #eef1f8;
+  --bar: #5f7fd9;
+}
+
+html:has(.site) {
+  scroll-behavior: smooth;
+  scroll-padding-top: 3.5rem;
+}
+
+.site ::selection {
+  background: var(--rhodo);
+  color: var(--ground);
+}
+
+.site :focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+}
+
+.site .display {
+  font-weight: 800;
+  font-stretch: 112%;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/* Browsers reset this on form controls; a button inside a sentence should match the sentence. */
+:where(.site) :is(button, input, textarea) {
+  font-stretch: inherit;
+}
+
+/* Text that widens on hover. The hidden copy reserves the widest size so nothing around it moves. */
+.stretch {
+  display: inline-grid;
+  justify-items: center;
+  font-stretch: 88%;
+  transition: font-stretch 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.stretch.from-left {
+  justify-items: start;
+}
+.stretch::after {
+  content: attr(data-text);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-stretch: 125%;
+}
+.stretch:hover,
+.stretch:focus-visible,
+.stretch[aria-current="true"],
+:is(a, button):hover > .stretch,
+:is(a, button):focus-visible > .stretch {
+  font-stretch: 125%;
+}
+
+.elastic {
+  display: flex;
+  justify-content: center;
+  white-space: nowrap;
+  font-weight: 800;
+  line-height: 0.82;
+  user-select: none;
+}
+
+.site .field {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  border-bottom: 3px solid currentColor;
+  border-radius: 0;
+  padding: 0.25rem 0;
+  font-weight: 700;
+  color: inherit;
+}
+.site .field::placeholder {
+  color: inherit;
+  opacity: 0.62;
+  font-weight: 400;
+}
+.site .field:focus {
+  outline: none;
+  border-bottom-width: 6px;
+  margin-bottom: -3px;
+}
+
+.row-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.4s;
+}
+.row-panel[data-open="true"] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:has(.site) {
+    scroll-behavior: auto;
+  }
+  .site *,
+  .site *::after {
+    transition-duration: 0.01ms !important;
+  }
+}

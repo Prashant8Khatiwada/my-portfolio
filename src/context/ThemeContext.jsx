@@ -8,7 +8,7 @@ export function ThemeProvider({ children }) {
     const saved = localStorage.getItem("theme");
     if (saved) return saved;
 
-    return "dark";
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   });
 
   useEffect(() => {
