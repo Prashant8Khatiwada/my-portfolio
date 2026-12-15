@@ -1,29 +1,28 @@
-import React, { useState } from "react";
-import { letterWidths } from "./ElasticText";
+import React from "react";
 
-const LINES = [[..."PRASHANT"], [..."KHATIWADA"]];
-
-/** The name in the hero's stretching letters: one line swells as the other narrows, and hovering swaps them. */
+/**
+ * PK, with the sky in it: the hole in the P is a sun by day and a crescent moon by night.
+ * The name beside it is set as two lines of equal length, which trade widths on hover.
+ */
 export default function Logo() {
-  const [swapped, setSwapped] = useState(false);
   return (
-    <a
-      href="#home"
-      className="logo"
-      aria-label="Prashant Khatiwada, back to the start"
-      onPointerEnter={() => setSwapped(true)}
-      onPointerLeave={() => setSwapped(false)}
-    >
-      {LINES.map((letters, line) => {
-        const widths = letterWidths(letters.length, (line === 0) !== swapped ? 0.02 : 0.98);
-        return (
-          <span key={line} aria-hidden="true">
-            {letters.map((letter, i) => (
-              <span key={i} style={{ fontStretch: `${widths[i].toFixed(1)}%`, transitionDelay: `${i * 18}ms` }}>{letter}</span>
-            ))}
-          </span>
-        );
-      })}
+    <a href="#home" className="logo" aria-label="Prashant Khatiwada, back to the start">
+      <svg viewBox="0 0 106 64" aria-hidden="true" className="logo-mark">
+        <mask id="logo-sky">
+          <rect width="106" height="64" fill="#fff" />
+          <circle cx="24" cy="23" r="11.5" fill="#000" />
+          <circle cx="24" cy="23" r="11.5" fill="#fff" className="logo-shade" />
+        </mask>
+        <g fill="currentColor">
+          <path mask="url(#logo-sky)" d="M0 0h24a23 23 0 0 1 0 46h-9v18H0Z" />
+          <path d="M53 0h15v64H53Z" />
+          <path d="M72 30 88 0h18L88.5 32 106 64H88L72 34Z" />
+        </g>
+      </svg>
+      <span aria-hidden="true" className="logo-name">
+        <span>PRASHANT</span>
+        <span>KHATIWADA</span>
+      </span>
     </a>
   );
 }

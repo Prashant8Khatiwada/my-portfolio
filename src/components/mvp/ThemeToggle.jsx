@@ -10,13 +10,10 @@ export default function ThemeToggle() {
   const dark = theme === "dark";
   // Counted in half turns, so the wheel always rolls forwards.
   const [turns, setTurns] = useState(dark ? 1 : 0);
+  if ((turns % 2 === 1) !== dark) setTurns(turns + 1);
 
   const change = () => {
-    const apply = () =>
-      flushSync(() => {
-        toggleTheme();
-        setTurns((n) => n + 1);
-      });
+    const apply = () => flushSync(toggleTheme);
     if (!document.startViewTransition || prefersStill()) return apply();
 
     const box = button.current.getBoundingClientRect();

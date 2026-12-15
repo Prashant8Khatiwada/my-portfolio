@@ -3,6 +3,7 @@ import ME from "../../assets/hero-me.webp";
 import { reword, rewordTitle } from "../../lib/copy";
 import useScrub, { between, prefersStill } from "../../hooks/useScrub";
 import ElasticText from "./ElasticText";
+import HeroSky from "./HeroSky";
 
 const NAME = [..."PRASHANT"];
 const DIVE = 0.9; // how many screens of scrolling the dive into the jacket lasts
@@ -53,6 +54,7 @@ export default function Hero({ profile }) {
         ref={stage}
         className="sticky top-0 overflow-hidden bg-hero text-hero-ink flex flex-col pt-14 lg:h-[100svh] lg:min-h-[620px]"
       >
+        <HeroSky />
         <h1 className="sr-only">{name}, {title}</h1>
         <div ref={letters} className="relative z-[1] px-4 md:px-8 pt-8 md:pt-10 origin-top">
           <div className="hero-name text-name h-[17vw] md:h-[16vw] flex items-center">
@@ -80,17 +82,6 @@ export default function Hero({ profile }) {
         </div>
 
         <div className="pointer-events-none select-none relative mt-2 w-[112%] -ml-[3%] md:w-[620px] md:mx-auto lg:my-0 lg:mr-0 lg:absolute lg:bottom-0 lg:left-1/2 lg:-ml-[37.5svh] lg:w-auto lg:h-[78%]">
-          <svg viewBox="0 0 200 200" aria-hidden="true" className="hero-moon">
-            <circle className="hero-halo" cx="100" cy="100" r="168" />
-            <circle className="hero-halo" cx="100" cy="100" r="132" />
-            <circle cx="100" cy="100" r="100" />
-            <g className="hero-craters">
-              <circle cx="138" cy="58" r="17" />
-              <circle cx="168" cy="104" r="9" />
-              <circle cx="128" cy="142" r="23" />
-              <circle cx="66" cy="38" r="10" />
-            </g>
-          </svg>
           <img
             ref={photo}
             src={ME}

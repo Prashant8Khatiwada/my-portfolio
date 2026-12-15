@@ -15,6 +15,7 @@ import tickticketingImg from "../assets/portfolio/tickticketing.webp";
 import nmbImg from "../assets/portfolio/nmb.webp";
 import movieImg from "../assets/portfolio/movie.webp";
 import benchupImg from "../assets/portfolio/benchup.webp";
+import blueneonImg from "../assets/portfolio/blueneon.webp";
 import gorkhaKagajImg from "../assets/portfolio/gorkhaKagaj.webp";
 import gorkhaKagajFull from "../assets/portfolio/gorkhaKagajFull.webp";
 import fotosfolioFull from "../assets/portfolio/fotosfolioFull.webp";
@@ -30,6 +31,7 @@ const PROJECT_IMAGE_MAP = {
   taskmesh: taskmeshImg,
   "project management system": taskmeshImg,
   benchup: benchupImg,
+  blueneon: blueneonImg,
   "gorkha kagaj": gorkhaKagajImg,
   gorkha: gorkhaKagajImg,
   fotosfolio: fotosfolioImg,
@@ -73,6 +75,7 @@ const PROJECT_COLORS = {
   benchup: ["#F1E5D3", "#2A1B16"],
   "gorkha kagaj": ["#C8101A", "#FFFFFF"],
   "project management system": ["#1F4FD8", "#FFFFFF"],
+  blueneon: ["#0B5CD6", "#FFFFFF"],
   runmycrew: ["#0D0E12", "#FFFFFF"],
   "unicore pedant": ["#0E5A47", "#FFFFFF"],
   fotosfolio: ["#6E1216", "#FFFFFF"],

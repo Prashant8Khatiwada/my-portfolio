@@ -112,6 +112,8 @@ const PROJECT_LINES = {
   fotosfolio: "Photographers store their shoots, share galleries with clients and manage bookings in one place.",
   "sawari expert":
     "One place to find your next car: search, compare two side by side, and read the news and reviews.",
+  blueneon:
+    "The company site for Blueneon, the software team behind FotosFolio and Sawari Expert. It walks a client from the first idea to the products already shipped.",
   "abroad institute": "A course finder for students heading abroad, with application tracking.",
   "kumari bank": "Secure registration forms and transaction reports for Kumari Bank’s website.",
   "e-nimto": "Digital invitations for events and celebrations.",

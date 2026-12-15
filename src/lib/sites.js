@@ -5,6 +5,7 @@ const EMBEDS = {
   "benchup.ai": "https://benchup.ai/",
   "fotosfolio.com": "https://fotosfolio.com/",
   "abroadinst.com": "https://abroadinst.com/",
+  "blueneontech.com.np": "https://blueneontech.com.np/",
 };
 
 export function host(url) {

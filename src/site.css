@@ -157,23 +157,40 @@ html:has(.site) {
 }
 
 .logo {
-  display: grid;
-  gap: 0.16rem;
-  width: 8.6rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
   justify-self: start;
-  font-weight: 800;
-  line-height: 0.74;
 }
-.logo > span {
-  display: flex;
+.logo-mark {
+  height: 2.1rem;
+  width: auto;
+}
+/* Slides over the sun and leaves a crescent. Parked clear of it by day. */
+.logo-shade {
+  transform: translate(26px, -20px);
+  transition: transform 0.7s cubic-bezier(0.5, 0, 0.2, 1);
+}
+.dark .logo-shade {
+  transform: translate(8px, -4px);
+}
+.logo-name {
+  display: grid;
+  width: 5.9rem;
+  font-size: 0.98rem;
+  font-weight: 800;
+  line-height: 0.98;
   white-space: nowrap;
 }
-/* Sized so both lines come out the same length. */
-.logo > span:first-child { font-size: 1.65rem; }
-.logo > span:last-child { font-size: 1.43rem; }
-.logo > span > span {
-  transition: font-stretch 0.4s cubic-bezier(0.3, 0, 0.2, 1);
+.logo-name > span {
+  font-stretch: var(--wide, 100%);
+  transition: font-stretch 0.35s, letter-spacing 0.35s;
 }
+
+.logo-name > span:first-child { --wide: 118%; }
+.logo-name > span:last-child { --wide: 110%; }
+.logo:hover .logo-name > span:first-child { --wide: 92%; }
+.logo:hover .logo-name > span:last-child { --wide: 114%; }
 
 /* The theme switch: always the same size, so nothing around it moves. */
 .sky-toggle {
@@ -246,6 +263,12 @@ html:has(.site)::view-transition-new(root) {
 .nav[data-menu] {
   color: var(--hero-ink);
 }
+/* On phones the big name scrolls up under the bar. */
+@media (max-width: 767px) {
+  .nav[data-tone="clear"] {
+    background: var(--hero);
+  }
+}
 .phone-menu {
   position: fixed;
   inset: 0;
@@ -287,32 +310,6 @@ html:has(.site)::view-transition-new(root) {
 }
 .phone-menu li a[aria-current] {
   border-bottom: 6px solid currentColor;
-}
-
-/* Night only: the moon comes up behind him. */
-.hero-moon {
-  position: absolute;
-  left: 21%;
-  top: 17%;
-  width: 60%;
-  overflow: visible;
-  fill: #f7ecd2;
-  opacity: 0;
-  transform: translateY(45%);
-  transition: transform 1s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.5s;
-}
-.hero-craters {
-  fill: #e6d7b4;
-}
-.hero-halo {
-  fill: #1e1e22;
-}
-.hero-halo + .hero-halo {
-  fill: #2b2a2c;
-}
-.dark .hero-moon {
-  opacity: 1;
-  transform: none;
 }
 
 /* Footer links: each row fills from below, and its arrow flies through. */
