@@ -216,6 +216,7 @@ function App() {
                         duration: 0.35,
                         delay: Math.min(index * 0.03, 0.2),
                       }}
+                      className="h-full"
                     >
                       <ProjectCard project={project} />
                     </motion.div>

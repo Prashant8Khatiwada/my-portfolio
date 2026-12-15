@@ -12,6 +12,27 @@ import {
 import { cn } from "../../lib/utils";
 import { hoverLift } from "../../lib/animations";
 
+// Projects without a screenshot get a gradient picked from the title, so each keeps the same colours.
+const FALLBACK_GRADIENTS = [
+  ["#4F46E5", "#06B6D4"],
+  ["#7C3AED", "#EC4899"],
+  ["#059669", "#84CC16"],
+  ["#EA580C", "#EAB308"],
+  ["#0F766E", "#3B82F6"],
+  ["#BE123C", "#F97316"],
+  ["#1E3A8A", "#8B5CF6"],
+  ["#0369A1", "#10B981"],
+];
+
+function fallbackGradient(title = "") {
+  const hash = [...title].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const [from, to] = FALLBACK_GRADIENTS[hash % FALLBACK_GRADIENTS.length];
+  return `radial-gradient(circle at 20% 20%, rgba(255,255,255,0.25), transparent 45%), linear-gradient(135deg, ${from}, ${to})`;
+}
+
+const initials = (title = "") =>
+  title.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
+
 export default function ProjectCard({ project }) {
   const {
     title,
@@ -56,7 +77,7 @@ export default function ProjectCard({ project }) {
     <motion.div
       {...hoverLift}
       className={cn(
-        "group relative overflow-hidden rounded-2xl bg-card border border-border transition-all duration-300",
+        "group relative overflow-hidden rounded-2xl bg-card border border-border transition-all duration-300 h-full flex flex-col",
         "hover:border-primary/40 hover:shadow-2xl hover:shadow-primary/10"
       )}
     >
@@ -70,14 +91,21 @@ export default function ProjectCard({ project }) {
         {image ? (
           <img src={image} alt={title} className="w-full h-full object-cover" />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-muted text-muted-foreground">
-            No image available
+          <div
+            role="img"
+            aria-label={title}
+            className="w-full h-full flex items-center justify-center"
+            style={{ backgroundImage: fallbackGradient(title) }}
+          >
+            <span className="text-5xl font-bold tracking-tight text-white/90 drop-shadow-md select-none">
+              {initials(title)}
+            </span>
           </div>
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-background/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
       </div>
 
-      <div className="p-6">
+      <div className="p-6 flex flex-col flex-1">
         <h3 className="text-2xl font-bold mb-2 group-hover:text-primary transition-colors">
           {title}
         </h3>
@@ -94,7 +122,8 @@ export default function ProjectCard({ project }) {
           ))}
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        {/* mt-auto pins buttons to the card bottom so cards in a row line up */}
+        <div className="flex flex-wrap gap-2 mt-auto">
           {demo && (
             <button
               onClick={() => setIsFullscreen(true)}

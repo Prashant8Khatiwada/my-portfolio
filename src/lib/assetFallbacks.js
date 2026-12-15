@@ -14,6 +14,8 @@ import agricultureBankImg from "../assets/portfolio/agricultureBank.png";
 import tickticketingImg from "../assets/portfolio/tickticketing.png";
 import nmbImg from "../assets/portfolio/nmb.png";
 import movieImg from "../assets/portfolio/movie.png";
+import benchupImg from "../assets/portfolio/benchup.png";
+import gorkhaKagajImg from "../assets/portfolio/gorkhaKagaj.png";
 
 import nirgunImg from "../assets/testimonials/nirgun.png";
 import bibekImg from "../assets/testimonials/bibek.jpg";
@@ -23,6 +25,10 @@ import shuklaImg from "../assets/testimonials/shukla.png";
 const PROJECT_IMAGE_MAP = {
   runmycrew: runmycrewImg,
   taskmesh: taskmeshImg,
+  "project management system": taskmeshImg,
+  benchup: benchupImg,
+  "gorkha kagaj": gorkhaKagajImg,
+  gorkha: gorkhaKagajImg,
   fotosfolio: fotosfolioImg,
   "sawari expert": sawariImg,
   sawari: sawariImg,
