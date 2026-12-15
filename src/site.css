@@ -131,6 +131,31 @@ html:has(.site) {
     --on-fill: #171b2e;
   }
 }
+/* Navy enough to read on, over the jacket or the marigold beside it. */
+@media (max-width: 1023px) {
+  .hero-glass {
+    position: absolute;
+    inset: auto 0.75rem 0.75rem;
+    padding: 1.1rem 1.15rem 1.2rem;
+    border-radius: 1.6rem;
+    color: #fff6e2;
+    background: rgb(23 27 46 / 0.58);
+    -webkit-backdrop-filter: blur(14px) saturate(1.7);
+    backdrop-filter: blur(14px) saturate(1.7);
+    /* Light catching the top and left edges, and a shadow on the photo behind. */
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.16),
+      inset 1px 1.5px 1px rgb(255 255 255 / 0.5),
+      inset -1px -1px 1px rgb(255 255 255 / 0.2),
+      0 14px 40px rgb(0 0 0 / 0.35);
+  }
+  .dark .hero-glass {
+    background: rgb(40 40 48 / 0.42);
+  }
+  .hero-glass .button {
+    border-radius: 0.8rem;
+  }
+}
 .dark .site .button {
   --fill: var(--pop);
   --on-fill: #131316;

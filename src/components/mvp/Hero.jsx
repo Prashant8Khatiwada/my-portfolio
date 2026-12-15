@@ -69,11 +69,10 @@ export default function Hero({ profile }) {
           </div>
         </div>
 
-        {/* On phones this is a navy panel along the bottom that he stands behind. */}
-        <div className="order-last lg:order-none relative z-10 lg:flex-1 lg:flex max-lg:bg-deep max-lg:text-deep-ink">
+        {/* On phones this is a sheet of glass lying over the bottom of the photo. */}
         <div
           ref={copy}
-          className="w-full flex flex-col lg:flex-row lg:justify-between lg:items-end gap-4 lg:gap-8 px-5 md:px-10 pt-4 pb-6 lg:pt-10 lg:pb-12"
+          className="hero-glass z-10 flex flex-col gap-4 lg:relative lg:flex-1 lg:flex-row lg:justify-between lg:items-end lg:gap-8 lg:px-10 lg:pt-10 lg:pb-12"
         >
           <div className="lg:w-[27%]">
             <p className="display text-[min(7.2vw,2.25rem)] lg:text-4xl lg:mb-4">{title} in Kathmandu</p>
@@ -89,9 +88,8 @@ export default function Hero({ profile }) {
             </div>
           </div>
         </div>
-        </div>
 
-        <div className="pointer-events-none select-none relative max-lg:flex-1 max-lg:min-h-0 max-lg:-mt-[7vw] lg:absolute lg:bottom-0 lg:left-1/2 lg:-ml-[37.5svh] lg:w-auto lg:h-[78%]">
+        <div className="pointer-events-none select-none relative max-lg:flex-1 max-lg:min-h-0 max-lg:-mt-[5vw] lg:absolute lg:bottom-0 lg:left-1/2 lg:-ml-[37.5svh] lg:w-auto lg:h-[78%]">
           <img
             ref={photo}
             src={ME}
@@ -101,7 +99,7 @@ export default function Hero({ profile }) {
             width="1200"
             height="1200"
             fetchpriority="high"
-            className="hero-photo relative z-[2] w-full lg:w-auto h-full max-lg:object-contain max-lg:object-bottom max-w-none origin-[36%_76%]"
+            className="hero-photo relative z-[2] w-full lg:w-auto h-full max-lg:object-cover max-lg:object-[46%_100%] max-w-none origin-[36%_76%]"
           />
         </div>
         <div ref={veil} aria-hidden="true" className="absolute inset-0 z-20 bg-deep opacity-0 pointer-events-none" />
