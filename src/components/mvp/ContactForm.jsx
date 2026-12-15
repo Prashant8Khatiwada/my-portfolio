@@ -109,7 +109,7 @@ export default function ContactForm() {
             </div>
           </div>
           <p className="mt-10 text-lg md:text-xl">
-            Or directly: <a href={`mailto:${EMAIL}`} className="link font-bold break-all">{EMAIL}</a>,{" "}
+            Or directly: <a href={`mailto:${EMAIL}`} className="link font-bold [overflow-wrap:anywhere]">{EMAIL}</a>,{" "}
             <a href="tel:+9779762713987" className="link font-bold whitespace-nowrap">+977 9762713987</a>.
             <br />
             It&rsquo;s {time} here, {timeGap(-new Date().getTimezoneOffset())}.

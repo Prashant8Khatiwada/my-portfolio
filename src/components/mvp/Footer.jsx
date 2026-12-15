@@ -1,6 +1,7 @@
 import React, { useRef } from "react";
 import useScrub, { between, prefersStill } from "../../hooks/useScrub";
 import { EMAIL } from "./ContactForm";
+import BackToTop from "./BackToTop";
 import ElasticText from "./ElasticText";
 
 const SURNAME = [..."KHATIWADA"];
@@ -42,11 +43,11 @@ export default function Footer({ profile }) {
             {elsewhere.map(([label, href]) => (
               <li key={label}><a href={href} target="_blank" rel="noopener noreferrer" className="nav-link">{label}</a></li>
             ))}
-            <li><a href="#home" className="nav-link">Back to top</a></li>
           </ul>
         </div>
       </div>
-      <div ref={name} className="origin-bottom mt-10 md:mt-16 px-4 md:px-8">
+      <div ref={name} className="origin-bottom mt-12 lg:mt-20 px-4 md:px-8">
+        <BackToTop />
         <ElasticText letters={SURNAME} />
       </div>
       <p className="px-5 md:px-10 pt-5 pb-5 font-semibold">© {new Date().getFullYear()} Prashant Khatiwada, Kathmandu</p>

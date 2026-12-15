@@ -48,6 +48,15 @@ export default function ElasticText({ letters, className = "", maxHeight = Infin
       lastMove = performance.now();
     };
 
+    // Tilting a phone does what moving the mouse does, where the browser allows it.
+    let held = null;
+    const onTilt = ({ gamma }) => {
+      if (gamma === null || (held !== null && Math.abs(gamma - held) < 2)) return;
+      held = gamma;
+      pointer = Math.min(1, Math.max(0, 0.5 + gamma / 50));
+      lastMove = performance.now();
+    };
+
     fit();
     // The webfont can arrive after the first measurement.
     document.fonts?.addEventListener("loadingdone", fit);
@@ -67,12 +76,14 @@ export default function ElasticText({ letters, className = "", maxHeight = Infin
     });
     visible.observe(row);
     window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("deviceorientation", onTilt);
     return () => {
       cancelAnimationFrame(frame);
       visible.disconnect();
       window.removeEventListener("resize", fit);
       document.fonts?.removeEventListener("loadingdone", fit);
       window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("deviceorientation", onTilt);
     };
   }, [letters, maxHeight]);
 

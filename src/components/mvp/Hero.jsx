@@ -80,6 +80,15 @@ export default function Hero({ profile }) {
         </div>
 
         <div className="pointer-events-none select-none relative mt-2 w-[112%] -ml-[3%] md:w-[620px] md:mx-auto lg:my-0 lg:mr-0 lg:absolute lg:bottom-0 lg:left-1/2 lg:-ml-[37.5svh] lg:w-auto lg:h-[78%]">
+          <svg viewBox="0 0 200 200" aria-hidden="true" className="hero-moon">
+            <circle cx="100" cy="100" r="100" />
+            <g className="hero-craters">
+              <circle cx="138" cy="58" r="17" />
+              <circle cx="168" cy="104" r="9" />
+              <circle cx="128" cy="142" r="23" />
+              <circle cx="66" cy="38" r="10" />
+            </g>
+          </svg>
           <img
             ref={photo}
             src={ME}
