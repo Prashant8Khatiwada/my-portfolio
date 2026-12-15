@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
+import useScrub, { clamp } from "../../hooks/useScrub";
 import LoadState from "./LoadState";
 
 // "React.js" and "React" are the same tool; so are "TanStack Query" and "React Query".
@@ -13,62 +14,56 @@ export function projectsUsing(tool, projects = []) {
 }
 
 export default function Skills({ skills, projects, failed, retry }) {
+  const wrap = useRef(null);
+  const rows = useRef([]);
   const [tool, setTool] = useState("Next.js");
   const used = projectsUsing(tool, projects);
 
+  useScrub(wrap, (p, speed) => {
+    const lean = clamp(speed * -260, -9, 9);
+    rows.current.forEach((row, i) => {
+      if (!row) return;
+      // Each row slides exactly far enough to show all of itself, every other one backwards.
+      const travel = window.innerWidth - row.offsetWidth;
+      const t = i % 2 ? 1 - clamp(p) : clamp(p);
+      row.style.transform = `translateX(${travel * t}px) skewX(${lean}deg)`;
+    });
+  });
+
   return (
-    <section id="skills" aria-labelledby="skills-title" className="px-5 md:px-10 py-20 md:py-28">
-      <h2 id="skills-title" className="display text-5xl md:text-7xl mb-4">What I work with</h2>
-      <p className="text-xl text-soft mb-12 max-w-prose">
-        Pick an underlined tool to see where I&rsquo;ve used it. The wider a line is set, the more at home I am there.
-      </p>
-      {!skills && <LoadState what="tools" failed={failed} retry={retry} />}
-      <div className="grid lg:grid-cols-12 gap-10">
-        <div className="lg:col-span-8 space-y-8">
-          {(skills || []).map((group) => {
-            // Proficiency 75-100 maps onto the typeface's own width range, 75-125.
-            const width = Math.min(125, Math.max(75, 75 + ((group.proficiency ?? 80) - 75) * 2.5));
-            return (
-              <div key={group.id}>
-                <h3 className="text-soft font-semibold mb-1">{group.category}</h3>
-                <p className="text-2xl md:text-4xl font-bold leading-snug" style={{ fontStretch: `${width}%` }}>
-                  {(group.description || "").split(",").map((raw, i, all) => {
-                    const name = raw.trim();
-                    const known = projectsUsing(name, projects).length > 0;
-                    return (
-                      <React.Fragment key={name}>
-                        {known ? (
-                          <button
-                            type="button"
-                            aria-pressed={tool === name}
-                            onClick={() => setTool(name)}
-                            onMouseEnter={() => setTool(name)}
-                            className={`underline decoration-[3px] underline-offset-[6px] ${tool === name ? "text-rhodo" : "decoration-line hover:decoration-current"}`}
-                          >
-                            {name}
-                          </button>
-                        ) : (
-                          name
-                        )}
-                        {i < all.length - 1 && ", "}
-                      </React.Fragment>
-                    );
-                  })}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-        {used.length > 0 && (
-          <div aria-live="polite" className="lg:col-span-4 lg:sticky lg:top-24 self-start border-l-[6px] border-rhodo pl-6">
-            <p className="text-soft font-semibold mb-2">I used {tool} on</p>
-            <ul className="text-2xl font-bold leading-snug">
-              {used.map((title) => (
-                <li key={title}>{title}</li>
-              ))}
+    <section id="skills" ref={wrap} data-tone="deep" aria-labelledby="skills-title" className="relative z-10 -mt-[60svh] h-[260svh] bg-deep text-deep-ink pb-[14vw]">
+      <div className="sticky top-0 h-[100svh] overflow-clip flex flex-col justify-between pt-[11svh] pb-8">
+        <h2 id="skills-title" className="px-5 md:px-10 text-xl md:text-2xl font-semibold">
+          What I build with. Pick a tool to see where I used it.
+        </h2>
+        {!skills && <LoadState what="tools" failed={failed} retry={retry} />}
+        <div>
+          {(skills || []).map((group, i) => (
+            <ul key={group.id} aria-label={group.category} ref={(node) => (rows.current[i] = node)} className="tools">
+              {(group.description || "").split(",").map((raw) => {
+                const name = raw.trim();
+                return (
+                  <li key={name}>
+                    {projectsUsing(name, projects).length > 0 ? (
+                      <button type="button" aria-pressed={tool === name} onClick={() => setTool(name)} onFocus={() => setTool(name)} onPointerEnter={(e) => e.pointerType === "mouse" && setTool(name)}>
+                        {name}
+                      </button>
+                    ) : (
+                      <span>{name}</span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
-          </div>
-        )}
+          ))}
+        </div>
+        <p aria-live="polite" className="px-5 md:px-10 text-xl md:text-3xl font-semibold leading-snug min-h-[4.2em] md:min-h-[2.8em]">
+          {used.length > 0 && (
+            <>
+              I used <span className="text-pop">{tool}</span> on {used.join(", ")}.
+            </>
+          )}
+        </p>
       </div>
     </section>
   );

@@ -8,7 +8,7 @@ module.exports = {
     theme: {
         extend: {
             fontFamily: {
-                anek: ["'Anek Latin'", "'Anek Devanagari'", "system-ui", "sans-serif"],
+                anek: ["'Anek Latin'", "system-ui", "sans-serif"],
             },
             colors: {
                 // Public site (values in src/site.css). The tokens below these are the admin's.
@@ -17,10 +17,8 @@ module.exports = {
                 ink: "var(--ink)",
                 soft: "var(--soft)",
                 line: "var(--line)",
-                horizon: { DEFAULT: "var(--horizon)", ink: "var(--horizon-ink)" },
-                rhodo: "var(--rhodo)",
+                pop: "var(--pop)",
                 deep: { DEFAULT: "var(--deep)", ink: "var(--deep-ink)" },
-                bar: "var(--bar)",
                 border: "hsl(var(--border))",
                 input: "hsl(var(--input))",
                 ring: "hsl(var(--ring))",

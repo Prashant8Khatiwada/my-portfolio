@@ -9,8 +9,8 @@ export function letterWidths(count, focus) {
   return pull.map((p) => Math.min(125, Math.max(75, 100 + (p - mean) * 75)));
 }
 
-/** One line of type that fills its container and swells under the pointer. */
-export default function ElasticText({ letters, className = "", lang, maxSize = Infinity }) {
+/** One line of type that fills its container and swells under the pointer. maxHeight is a share of the window's height. */
+export default function ElasticText({ letters, className = "", maxHeight = Infinity }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -33,7 +33,7 @@ export default function ElasticText({ letters, className = "", lang, maxSize = I
       spans.forEach((s) => (s.style.fontStretch = "102%"));
       row.style.fontSize = "100px";
       const width = spans.reduce((sum, s) => sum + s.getBoundingClientRect().width, 0);
-      row.style.fontSize = `${Math.min((row.clientWidth / width) * 100, maxSize)}px`;
+      row.style.fontSize = `${Math.min((row.clientWidth / width) * 100, maxHeight * window.innerHeight)}px`;
       spans.forEach((s, i) => (s.style.fontStretch = before[i]));
     };
 
@@ -74,10 +74,10 @@ export default function ElasticText({ letters, className = "", lang, maxSize = I
       document.fonts?.removeEventListener("loadingdone", fit);
       window.removeEventListener("pointermove", onMove);
     };
-  }, [letters, maxSize]);
+  }, [letters, maxHeight]);
 
   return (
-    <div ref={ref} aria-hidden="true" lang={lang} className={`elastic ${className}`}>
+    <div ref={ref} aria-hidden="true" className={`elastic ${className}`}>
       {letters.map((letter, i) => (
         <span key={i}>{letter}</span>
       ))}

@@ -1,77 +1,98 @@
-import React, { useState } from "react";
+import React, { useRef } from "react";
 import ME from "../../assets/hero-me.webp";
+import { reword, rewordTitle } from "../../lib/copy";
+import useScrub, { between, prefersStill } from "../../hooks/useScrub";
 import ElasticText from "./ElasticText";
 
-const SCRIPTS = {
-  en: { letters: [..."PRASHANT"], lang: "en", swap: "नेपालीमा" },
-  // Split by syllable: Devanagari conjuncts break if separated.
-  ne: { letters: ["प्र", "शा", "न्त"], lang: "ne", swap: "In English" },
-};
+const NAME = [..."PRASHANT"];
+const DIVE = 0.9; // how many screens of scrolling the dive into the jacket lasts
 
 export default function Hero({ profile }) {
-  const [script, setScript] = useState("en");
-  const { letters, lang, swap } = SCRIPTS[script];
+  const wrap = useRef(null);
+  const stage = useRef(null);
+  const letters = useRef(null);
+  const copy = useRef(null);
+  const photo = useRef(null);
+  const veil = useRef(null);
   const name = profile?.name || "Prashant Khatiwada";
-  const title = profile?.title || "Frontend Developer";
+  const title = rewordTitle(profile?.title || "Frontend Developer");
   const description =
-    profile?.description ||
+    reword(profile?.description) ||
     "I build the whole product, from the database schema to the last pixel that moves.";
   const availability = profile?.availability_status || "Available for freelance work";
 
-  return (
-    <section
-      id="home"
-      className="relative overflow-hidden bg-hero text-hero-ink flex flex-col lg:h-[calc(100svh-3.5rem)] lg:min-h-[620px] lg:max-h-[1000px]"
-    >
-      <h1 className="sr-only">
-        {name}, {title}
-      </h1>
-      <div className="px-4 md:px-8 pt-8 md:pt-10">
-        <div className="h-[17vw] md:h-[16vw] flex items-center">
-          <ElasticText key={script} letters={letters} lang={lang} className="w-full" maxSize={script === "ne" ? window.innerWidth * 0.2 : undefined} />
-        </div>
-        <div className="flex justify-end mt-2">
-          <button
-            type="button"
-            onClick={() => setScript(script === "en" ? "ne" : "en")}
-            lang={script === "en" ? "ne" : "en"}
-            className="underline decoration-2 underline-offset-4 font-semibold py-1"
-          >
-            {swap}
-          </button>
-        </div>
-      </div>
+  useScrub(wrap, (p) => {
+    const vh = window.innerHeight;
+    // On phones the hero is taller than the screen, so it pins once its bottom edge arrives.
+    stage.current.style.top = `${Math.min(0, vh - stage.current.offsetHeight)}px`;
+    const room = wrap.current.offsetHeight - vh;
+    const t = 1 - (room - p * Math.max(room, vh)) / (DIVE * vh);
+    const go = between(t, 0, 0.95);
+    const away = between(t, 0, 0.4);
+    copy.current.style.transform = `translateY(${away * 90}px)`;
+    copy.current.style.opacity = 1 - away;
+    copy.current.style.visibility = away === 1 ? "hidden" : "";
+    veil.current.style.opacity = between(t, 0.5, 0.82);
+    wrap.current.dataset.tone = t > 0.42 ? "deep" : "clear";
+    if (prefersStill()) return;
 
-      <div className="relative z-10 flex-1 flex flex-col lg:flex-row lg:justify-between lg:items-end gap-8 px-5 md:px-10 pt-6 lg:pb-12">
-        <div className="lg:w-[27%]">
-          <p className="display text-3xl lg:text-4xl mb-4">{title} in Kathmandu</p>
-          <p className="max-w-sm">{description}</p>
-        </div>
-        <div className="lg:w-[24%] flex flex-col items-start gap-4">
-          <p className="max-w-xs">{availability}.</p>
-          <div className="flex flex-wrap gap-x-6 gap-y-3 items-center text-xl font-bold">
-            <a href="#work" className="bg-hero-ink text-hero px-5 py-3">
-              <span className="stretch" data-text="See the work">See the work</span>
-            </a>
-            <a
-              href={`${process.env.PUBLIC_URL}/CV/Prashant_Khatiwada_Fullstack.pdf`}
-              download
-              className="underline decoration-2 underline-offset-4 py-3"
-            >
-              Download CV
-            </a>
+    letters.current.style.transform = `translateY(${go * -12}vh) scaleY(${1 + go * 1.1})`;
+    // Zoom towards the jacket while sliding it to the middle of the screen.
+    const { offsetWidth: w, offsetHeight: h } = photo.current;
+    const frame = photo.current.parentElement;
+    const cx = frame.offsetLeft + photo.current.offsetLeft + w * 0.36;
+    const cy = frame.offsetTop + photo.current.offsetTop + h * 0.76;
+    const dx = (stage.current.offsetWidth / 2 - cx) * go;
+    const dy = (stage.current.offsetHeight - vh / 2 - cy) * go;
+    photo.current.style.transform = `translate(${dx}px, ${dy}px) scale(${16 ** go})`;
+  });
+
+  return (
+    <section id="home" ref={wrap} data-tone="clear" className="relative">
+      <div
+        ref={stage}
+        className="sticky top-0 overflow-hidden bg-hero text-hero-ink flex flex-col pt-14 lg:h-[100svh] lg:min-h-[620px]"
+      >
+        <h1 className="sr-only">{name}, {title}</h1>
+        <div ref={letters} className="px-4 md:px-8 pt-8 md:pt-10 origin-top">
+          <div className="hero-name h-[17vw] md:h-[16vw] flex items-center">
+            <ElasticText letters={NAME} className="w-full" />
           </div>
         </div>
-      </div>
 
-      <img
-        src={ME}
-        alt={`${name}, in sunglasses and a navy bomber jacket`}
-        width="1200"
-        height="1200"
-        fetchpriority="high"
-        className="pointer-events-none select-none relative mx-auto mt-2 w-[112%] max-w-none -ml-[3%] md:w-[620px] md:mx-auto lg:m-0 lg:absolute lg:bottom-0 lg:left-1/2 lg:-translate-x-[48%] lg:w-auto lg:h-[78%]"
-      />
+        <div
+          ref={copy}
+          className="relative z-10 flex-1 flex flex-col lg:flex-row lg:justify-between lg:items-end gap-8 px-5 md:px-10 pt-10 lg:pb-12"
+        >
+          <div className="lg:w-[27%]">
+            <p className="display text-3xl lg:text-4xl mb-4">{title} in Kathmandu</p>
+            <p className="max-w-sm text-xl leading-snug">{description}</p>
+          </div>
+          <div className="lg:w-[24%] flex flex-col items-start gap-4">
+            <p className="max-w-xs">{availability}.</p>
+            <div className="flex flex-wrap gap-x-6 gap-y-3 items-center text-xl font-bold">
+              <a href="#work" className="button">See the work</a>
+              <a href={`${process.env.PUBLIC_URL}/CV/Prashant_Khatiwada_Fullstack.pdf`} download className="link">
+                Download CV
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <div className="pointer-events-none select-none relative mt-2 w-[112%] -ml-[3%] md:w-[620px] md:mx-auto lg:m-0 lg:absolute lg:bottom-0 lg:left-[calc(50%-37.5svh)] lg:w-auto lg:h-[78%]">
+          <img
+            ref={photo}
+            src={ME}
+            alt={`${name}, in sunglasses and a navy bomber jacket`}
+            width="1200"
+            height="1200"
+            fetchpriority="high"
+            className="hero-photo w-full lg:w-auto lg:h-full max-w-none origin-[36%_76%]"
+          />
+        </div>
+        <div ref={veil} aria-hidden="true" className="absolute inset-0 z-20 bg-deep opacity-0 pointer-events-none" />
+      </div>
+      <div aria-hidden="true" style={{ height: `${DIVE * 100}svh` }} />
     </section>
   );
 }

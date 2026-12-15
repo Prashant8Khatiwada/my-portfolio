@@ -6,7 +6,7 @@ export default function LoadState({ what, failed, retry }) {
       {failed ? (
         <>
           The {what} didn&rsquo;t load.{" "}
-          <button type="button" onClick={() => retry()} className="font-bold underline decoration-2 underline-offset-4">
+          <button type="button" onClick={() => retry()} className="link font-bold">
             Try again
           </button>
         </>

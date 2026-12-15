@@ -2,7 +2,9 @@ import { letterWidths } from "./ElasticText";
 import { parseRange } from "./Experience";
 import { projectsUsing } from "./Skills";
 import { timeGap } from "./ContactForm";
-import { yearsSince } from "./About";
+import { drumTurn } from "./Drum";
+import { titleLines } from "./Work";
+import { reword } from "../../lib/copy";
 
 jest.mock("../../lib/supabase", () => ({ supabase: {} }));
 
@@ -35,7 +37,19 @@ test("time gap handles Nepal's 45 minutes in both directions", () => {
   expect(timeGap(345)).toMatch(/same time/);
 });
 
-test("experience accepts a start date or a plain number", () => {
-  expect(yearsSince("2022-01-22", now)).toBe(4);
-  expect(yearsSince("3")).toBe("3");
+test("the drum starts on the first project, ends on the last and rests on each", () => {
+  expect(drumTurn(-1, 12)).toBe(0);
+  expect(drumTurn(2, 12)).toBe(11);
+  expect(drumTurn(3.1 / 11, 12)).toBe(3);
+});
+
+test("long titles break into two even lines", () => {
+  expect(titleLines("BenchUp")).toEqual(["BENCHUP"]);
+  expect(titleLines("Project Management System")).toEqual(["PROJECT", "MANAGEMENT SYSTEM"]);
+});
+
+test("old database text is replaced and newly written text is left alone", () => {
+  expect(reword("Providing expert advice on technology stacks")).toMatch(/second opinion/);
+  expect(reword("Something typed in the admin")).toBe("Something typed in the admin");
+  expect(reword(undefined)).toBeUndefined();
 });

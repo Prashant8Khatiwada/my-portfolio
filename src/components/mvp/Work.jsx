@@ -1,168 +1,121 @@
-import React, { useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { getProjectColors, getProjectImage } from "../../lib/assetFallbacks";
-import StretchPreview from "./StretchPreview";
+import { points, projectLine } from "../../lib/copy";
+import useScene from "../../hooks/useScene";
+import useScrub from "../../hooks/useScrub";
+import ElasticText from "./ElasticText";
 import LoadState from "./LoadState";
+import ProjectSheet, { host } from "./ProjectSheet";
+import Drum from "./Drum";
 
-// Only these sites let other pages embed them; the rest refuse and would show a blank frame.
-const EMBEDDABLE = ["benchup.ai", "fotosfolio.com"];
-
-function host(url) {
-  try {
-    return new URL(url).hostname.replace(/^www\./, "");
-  } catch {
-    return "";
-  }
+/** Splits a long title into two lines of about the same length. */
+export function titleLines(title) {
+  const words = title.toUpperCase().split(" ");
+  if (title.length < 15 || words.length < 2) return [words.join(" ")];
+  let best = 1;
+  const longest = (cut) => Math.max(words.slice(0, cut).join(" ").length, words.slice(cut).join(" ").length);
+  for (let cut = 2; cut < words.length; cut++) if (longest(cut) < longest(best)) best = cut;
+  return [words.slice(0, best).join(" "), words.slice(best).join(" ")];
 }
 
-// Makes the figures in a sentence stand out.
-function Figures({ children }) {
-  return children
-    .split(/(\b\d+\b)/)
-    .map((part, i) => (i % 2 ? <strong key={i} className="font-extrabold text-[1.15em]">{part}</strong> : part));
-}
+export const sceneItem = (project) => ({
+  title: project.title,
+  image: getProjectImage(project.title, project.image_url),
+  colors: getProjectColors(project.title),
+});
 
-const lines = (project) => (project.description || "").split("\n").filter(Boolean);
-
-function Links({ project, onStretch }) {
-  const site = host(project.live_url);
-  return (
-    <div className="flex flex-wrap gap-x-7 gap-y-2 text-lg font-bold">
-      {site && (
-        <a href={project.live_url} target="_blank" rel="noopener noreferrer" className="underline decoration-2 underline-offset-4 py-1">
-          Visit {site}
-        </a>
-      )}
-      {EMBEDDABLE.includes(site) && (
-        <button type="button" onClick={() => onStretch(project)} className="underline decoration-2 underline-offset-4 py-1">
-          Stretch it yourself
-        </button>
-      )}
-      {project.github_url && (
-        <a href={project.github_url} target="_blank" rel="noopener noreferrer" className="underline decoration-2 underline-offset-4 py-1">
-          Read the code
-        </a>
-      )}
-    </div>
-  );
-}
-
-function CaseStudy({ project, flip, onStretch }) {
-  const [background, color] = getProjectColors(project.title);
+function Feature({ project, index, stage, live, onOpen }) {
+  const article = useRef(null);
+  const poster = useRef(null);
+  const lines = useMemo(() => titleLines(project.title).map((line) => [...line]), [project.title]);
   const image = getProjectImage(project.title, project.image_url);
-  const [lead, ...rest] = lines(project);
+  const site = host(project.live_url);
+
+  useScrub(article, (p) => {
+    stage.at[index] = p;
+    const box = poster.current;
+    // Its CSS puts left and top at its centre.
+    stage.boxes[index] = { x: box.offsetLeft, y: box.offsetTop, w: box.offsetWidth, h: box.offsetHeight };
+  });
 
   return (
-    <article style={{ background, color }} className="overflow-hidden pt-16 md:pt-24 pb-14 md:pb-20">
-      <h3 className="display px-5 md:px-10 text-[clamp(2.75rem,8.5vw,8.5rem)] mb-8 md:mb-12">{project.title}</h3>
-      <div className={`grid lg:grid-cols-12 gap-8 lg:gap-12 ${flip ? "" : "lg:pl-10"} ${flip ? "lg:pr-10" : ""}`}>
-        {image && (
-          <img
-            src={image}
-            alt={`${project.title} interface`}
-            loading="lazy"
-            className={`w-full lg:col-span-8 aspect-[2/1] object-cover object-top ${flip ? "" : "lg:order-2"}`}
-          />
-        )}
-        <div className="lg:col-span-4 px-5 lg:px-0 flex flex-col gap-6 justify-between">
-          <p className="text-xl md:text-2xl leading-snug">
-            <Figures>{lead || ""}</Figures>
-          </p>
-          <Links project={project} onStretch={onStretch} />
+    // The name sits under the 3D canvas and the text over it, each pinned in its own layer.
+    <article ref={article} className="relative h-[210svh]">
+      <h3 className="sr-only">{project.title}</h3>
+      <div className="absolute inset-0 z-0">
+        <div className="sticky top-0 h-[100svh] px-4 md:px-8 pt-[13svh] lg:pt-[10svh] text-pop">
+          {lines.map((letters) => (
+            <ElasticText key={letters.join("")} letters={letters} maxHeight={lines.length > 1 ? 0.24 : 0.44} />
+          ))}
         </div>
       </div>
-      <ul className="grid md:grid-cols-3 gap-6 md:gap-10 px-5 md:px-10 mt-10 md:mt-14">
-        {rest.map((line) => (
-          <li key={line}>
-            <Figures>{line}</Figures>
-          </li>
-        ))}
-      </ul>
-      <p className="px-5 md:px-10 mt-10 font-semibold [font-stretch:88%]">{(project.tags || []).join(", ")}</p>
+      <div className="absolute inset-0 z-20 pointer-events-none">
+        <div className="sticky top-0 h-[100svh] flex flex-col justify-end lg:flex-row lg:items-end lg:justify-between gap-5 px-5 md:px-10 pb-8 lg:pb-12">
+          <button
+            ref={poster}
+            type="button"
+            tabIndex={-1}
+            aria-hidden="true"
+            onClick={() => onOpen(project)}
+            className="poster pointer-events-auto"
+          >
+            {image && <img src={image} alt="" className={live ? "invisible" : ""} />}
+          </button>
+          <p className="lg:w-[22%] text-xl lg:text-2xl leading-snug font-medium pointer-events-auto">{projectLine(project)}</p>
+          <div className="lg:w-[21%] flex flex-row-reverse lg:flex-col justify-end lg:justify-start items-center lg:items-start gap-x-7 gap-y-5 text-lg font-bold pointer-events-auto">
+            {site && (
+              <a href={project.live_url} target="_blank" rel="noopener noreferrer" className="link">{site}</a>
+            )}
+            <button type="button" onClick={() => onOpen(project)} className="button button-hero">How it was built</button>
+          </div>
+        </div>
+      </div>
     </article>
   );
 }
 
-function Row({ project, open, onToggle, onStretch }) {
-  const [background, color] = getProjectColors(project.title);
-  const [hover, setHover] = useState(false);
-  const image = getProjectImage(project.title, project.image_url);
-  const lit = open || hover;
-  const panelId = `project-${project.id}`;
-
-  return (
-    <li
-      style={lit ? { background, color } : undefined}
-      className="border-t border-line transition-colors duration-200"
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-    >
-      <h3>
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls={panelId}
-          onClick={onToggle}
-          className="w-full text-left px-5 md:px-10 py-4 md:py-5 flex flex-col md:flex-row md:items-baseline md:justify-between gap-x-8 -outline-offset-4"
-        >
-          <span className="stretch from-left text-3xl md:text-5xl font-extrabold leading-tight" data-text={project.title}>
-            {project.title}
-          </span>
-          <span className="font-medium [font-stretch:88%] md:text-right">{(project.tags || []).slice(0, 4).join(", ")}</span>
-        </button>
-      </h3>
-      <div id={panelId} className="row-panel" data-open={open}>
-        <div className="overflow-hidden">
-          <div className="grid lg:grid-cols-12 gap-8 px-5 md:px-10 pt-2 pb-10">
-            <div className="lg:col-span-5 flex flex-col gap-4">
-              {lines(project).map((line) => (
-                <p key={line} className="max-w-prose">{line}</p>
-              ))}
-              <Links project={project} onStretch={onStretch} />
-            </div>
-            {image && (
-              <img src={image} alt={`${project.title} interface`} loading="lazy" className="lg:col-span-7 w-full aspect-[2/1] object-cover object-top" />
-            )}
-          </div>
-        </div>
-      </div>
-    </li>
-  );
-}
+const NONE = [];
 
 export default function Work({ projects, failed, retry }) {
-  const [openId, setOpenId] = useState(null);
-  const [preview, setPreview] = useState(null);
+  const [open, setOpen] = useState(null);
+  const canvas = useRef(null);
 
-  // Projects written up in three or more points get a full spread; the rest go in the list.
-  const spreads = projects?.filter((p) => lines(p).length >= 3) || [];
-  const others = projects?.filter((p) => lines(p).length < 3) || [];
+  // Projects written up in three or more points get their own scene; the rest go on the drum.
+  const all = projects || NONE;
+  const ids = all.map((p) => p.id).join();
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a refetch returns the same projects in a new array
+  const [featured, others] = useMemo(() => [all.filter((p) => points(p).length >= 3), all.filter((p) => points(p).length < 3)], [ids]);
+  const items = useMemo(() => featured.map(sceneItem), [featured]);
+  const stage = useRef({
+    at: [],
+    boxes: [],
+    // CSS measures from the top left; the scene measures from the middle with y going up.
+    box(i) {
+      const { x, y, w, h } = this.boxes[i];
+      return { x: x - canvas.current.clientWidth / 2, y: canvas.current.clientHeight / 2 - y, w, h };
+    },
+  }).current;
+  const live = useScene(canvas, "createPosters", items, stage);
 
   return (
-    <section id="work" aria-labelledby="work-title">
-      <h2 id="work-title" className="display text-5xl md:text-7xl px-5 md:px-10 pt-20 md:pt-28 pb-10 md:pb-14">
-        Things I&rsquo;ve built
-      </h2>
+    <section id="work" data-tone="deep" aria-labelledby="work-title" className="relative z-10 text-deep-ink -mt-[48svh]">
+      {/* Laid over the end of the hero, which is solid navy by the time this scrolls in. */}
+      <div className="h-[48svh] px-5 md:px-10 pt-[14svh]">
+        <h2 id="work-title" className="display text-5xl md:text-8xl max-w-[11em]">Products I built from end to end</h2>
+      </div>
+      <div className="bg-deep pb-[14vw]">
       {!projects && <LoadState what="projects" failed={failed} retry={retry} />}
-      {spreads.map((project, i) => (
-        <CaseStudy key={project.id} project={project} flip={i % 2 === 1} onStretch={setPreview} />
-      ))}
-      {others.length > 0 && (
-        <>
-          <h2 className="display text-4xl md:text-5xl px-5 md:px-10 pt-16 md:pt-24 pb-8">And {others.length} more</h2>
-          <ul className="border-b border-line">
-            {others.map((project) => (
-              <Row
-                key={project.id}
-                project={project}
-                open={openId === project.id}
-                onToggle={() => setOpenId(openId === project.id ? null : project.id)}
-                onStretch={setPreview}
-              />
-            ))}
-          </ul>
-        </>
-      )}
-      {preview && <StretchPreview project={preview} onClose={() => setPreview(null)} />}
+      <div className="relative">
+        <div className="absolute inset-0 z-10 pointer-events-none">
+          <canvas ref={canvas} aria-hidden="true" className="sticky top-0 block w-full h-[100svh]" />
+        </div>
+        {featured.map((project, i) => (
+          <Feature key={project.id} project={project} index={i} stage={stage} live={live} onOpen={setOpen} />
+        ))}
+      </div>
+      {others.length > 0 && <Drum projects={others} onOpen={setOpen} />}
+      </div>
+      {open && <ProjectSheet project={open} onClose={() => setOpen(null)} />}
     </section>
   );
 }

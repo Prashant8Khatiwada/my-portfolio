@@ -36,7 +36,7 @@ export default function App() {
       <main>
         <Hero profile={profile} />
         <Work projects={projects.data} failed={projects.failed} retry={projects.retry} />
-        <About profile={profile} projectCount={projects.data?.length} services={services} />
+        <About profile={profile} services={services} />
         <Experience timeline={timeline.data} failed={timeline.failed} retry={timeline.retry} />
         <Skills skills={skills.data} failed={skills.failed} retry={skills.retry} projects={projects.data} />
         <Testimonials testimonials={testimonials} />

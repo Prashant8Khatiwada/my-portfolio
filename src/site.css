@@ -6,15 +6,12 @@
   --ink: #171b2e;
   --soft: #4d546b;
   --line: #c9d1db;
-  --horizon: #a5d3f7;
-  --horizon-ink: #171b2e;
-  --rhodo: #c9174a;
+  --pop: #ffb11b;
   --deep: #171b2e;
   --deep-ink: #f2f5f8;
-  --bar: #a5d3f7;
   background: var(--ground);
   color: var(--ink);
-  font-family: "Anek Latin", "Anek Devanagari", system-ui, sans-serif;
+  font-family: "Anek Latin", system-ui, sans-serif;
   font-size: 1.125rem;
   line-height: 1.5;
 }
@@ -26,21 +23,17 @@
   --ink: #eef1f8;
   --soft: #a9b1c9;
   --line: #333a57;
-  --horizon: #24376f;
-  --horizon-ink: #eef1f8;
-  --rhodo: #ff7d9c;
+  --pop: #ffb11b;
   --deep: #0a0d1a;
   --deep-ink: #eef1f8;
-  --bar: #5f7fd9;
 }
 
 html:has(.site) {
   scroll-behavior: smooth;
-  scroll-padding-top: 3.5rem;
 }
 
 .site ::selection {
-  background: var(--rhodo);
+  background: var(--ink);
   color: var(--ground);
 }
 
@@ -62,35 +55,10 @@ html:has(.site) {
   font-stretch: inherit;
 }
 
-/* Text that widens on hover. The hidden copy reserves the widest size so nothing around it moves. */
-.stretch {
-  display: inline-grid;
-  justify-items: center;
-  font-stretch: 88%;
-  transition: font-stretch 0.35s cubic-bezier(0.2, 1.4, 0.4, 1);
-}
-.stretch.from-left {
-  justify-items: start;
-}
-.stretch::after {
-  content: attr(data-text);
-  height: 0;
-  overflow: hidden;
-  visibility: hidden;
-  font-stretch: 125%;
-}
-.stretch:hover,
-.stretch:focus-visible,
-.stretch[aria-current="true"],
-:is(a, button):hover > .stretch,
-:is(a, button):focus-visible > .stretch {
-  font-stretch: 125%;
-}
-
 .elastic {
   display: flex;
   justify-content: center;
-  white-space: nowrap;
+  white-space: pre;
   font-weight: 800;
   line-height: 0.82;
   user-select: none;
@@ -117,15 +85,249 @@ html:has(.site) {
   margin-bottom: -3px;
 }
 
-.row-panel {
-  display: grid;
-  grid-template-rows: 0fr;
-  visibility: hidden;
-  transition: grid-template-rows 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.4s;
+/* One hover for text links (the underline thickens) and one for buttons (the fill drains to an outline). */
+.site .link {
+  text-decoration: underline 2px;
+  text-underline-offset: 0.22em;
+  transition: text-decoration-thickness 0.2s;
 }
-.row-panel[data-open="true"] {
-  grid-template-rows: 1fr;
-  visibility: visible;
+.site .link:hover:not(:disabled) {
+  text-decoration-thickness: 0.24em;
+}
+.site .button {
+  --fill: var(--hero-ink);
+  --on-fill: var(--hero);
+  display: inline-block;
+  padding: 0.7em 1.15em;
+  border: 3px solid var(--fill);
+  color: var(--on-fill);
+  background: linear-gradient(var(--fill), var(--fill)) bottom / 100% 100% no-repeat;
+  transition: background-size 0.25s ease-out, color 0.2s;
+}
+.site .button:hover:not(:disabled) {
+  background-size: 100% 0;
+  color: var(--fill);
+}
+.site .button-hero {
+  --fill: var(--deep-ink);
+  --on-fill: var(--deep);
+}
+.sheet .button {
+  --fill: var(--ink);
+  --on-fill: var(--ground);
+}
+
+.nav {
+  transition: background-color 0.3s, color 0.3s;
+  color: var(--hero-ink);
+}
+.nav[data-tone="hero"] {
+  background: var(--hero);
+}
+.nav[data-tone="deep"] {
+  background: var(--deep);
+  color: var(--deep-ink);
+}
+.nav[data-tone="ground"] {
+  background: var(--ground);
+  color: var(--ink);
+}
+.nav-link {
+  padding: 0.4em 0;
+  background: linear-gradient(currentColor, currentColor) left 0 bottom 0.25em / 0 3px no-repeat;
+  transition: background-size 0.25s ease-out;
+}
+.nav-link:hover,
+.nav-link[aria-current] {
+  background-size: 100% 3px;
+}
+
+/* Hero entrance: the letters stretch up from nothing, then he steps in. */
+@keyframes stand {
+  from { transform: scaleY(0); }
+}
+@keyframes step-in {
+  from { transform: translateY(18%); opacity: 0; }
+}
+.hero-name .elastic > span {
+  transform-origin: bottom;
+  animation: stand 0.7s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+}
+.hero-name .elastic > span:nth-child(2) { animation-delay: 0.05s; }
+.hero-name .elastic > span:nth-child(3) { animation-delay: 0.1s; }
+.hero-name .elastic > span:nth-child(4) { animation-delay: 0.15s; }
+.hero-name .elastic > span:nth-child(5) { animation-delay: 0.2s; }
+.hero-name .elastic > span:nth-child(6) { animation-delay: 0.25s; }
+.hero-name .elastic > span:nth-child(7) { animation-delay: 0.3s; }
+.hero-name .elastic > span:nth-child(8) { animation-delay: 0.35s; }
+.hero-photo {
+  animation: step-in 0.8s 0.25s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+
+/* Where a poster rests. The 3D scene reads its position from this box. */
+.poster {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  width: min(92vw, 70svh);
+  aspect-ratio: 1.5;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+.poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+@media (min-width: 1024px) {
+  .poster {
+    top: 56%;
+    width: min(50vw, 108svh);
+    aspect-ratio: 1.96;
+  }
+}
+
+@keyframes name-up {
+  from { transform: translateY(22%) scaleY(0.6); }
+}
+.drum-name .elastic {
+  transform-origin: bottom;
+  animation: name-up 0.35s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+.index-link {
+  opacity: 0.6;
+  transition: opacity 0.2s, color 0.2s;
+}
+.index-link:hover {
+  opacity: 1;
+}
+.index-link[aria-current] {
+  opacity: 1;
+  color: var(--pop);
+}
+
+/* A section that arrives as a curve and flattens as it comes up. */
+.swell {
+  margin-top: -14vw;
+  border-radius: 50% 50% 0 0 / calc(var(--swell, 1) * 14vw) calc(var(--swell, 1) * 14vw) 0 0;
+}
+
+.service {
+  --title: clamp(3.4rem, 8.5svh, 5.5rem);
+  position: sticky;
+  top: calc(3.5rem + var(--row) * var(--title));
+  min-height: 42svh;
+  padding: 0 1.25rem 3rem;
+  border-top: 3px solid currentColor;
+}
+.service-title {
+  height: var(--title);
+  display: flex;
+  align-items: center;
+  font-size: min(calc(var(--title) * 0.62), 7vw);
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+.service-text {
+  padding-top: 0.5rem;
+}
+@media (min-width: 768px) {
+  /* Starts below the title row, so stacked rows show titles only. */
+  .service-text {
+    padding-top: calc(var(--title) + 0.5rem);
+  }
+  .service {
+    padding-inline: 2.5rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+.year {
+  position: absolute;
+  top: 9svh;
+  left: 50%;
+  margin-left: -0.65em;
+  width: 1.3em;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: min(68vw, 27svh);
+  font-weight: 800;
+  font-stretch: 106%;
+  line-height: 0.8;
+  font-variant-numeric: tabular-nums;
+  color: var(--deep);
+}
+/* Phones stack the year as 20 over 26. */
+@media (min-width: 768px) {
+  .year {
+    margin-left: -1.27em;
+    width: 2.54em;
+    flex-wrap: nowrap;
+    font-size: min(37vw, 62svh);
+  }
+}
+.year-window {
+  height: 0.8em;
+  overflow: hidden;
+}
+
+.tools {
+  width: max-content;
+  display: flex;
+  gap: 0.42em;
+  padding-inline: 1.25rem;
+  font-size: min(13.5svh, 19vw);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.tools button {
+  transition: color 0.15s;
+}
+.tools :is(button:hover, button[aria-pressed="true"]) {
+  color: var(--pop);
+}
+.tools span {
+  opacity: 0.45;
+}
+
+.rail {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-inline: 7vw;
+  scrollbar-width: none;
+}
+.rail > li {
+  flex: 0 0 min(86vw, 84rem);
+  scroll-snap-align: center;
+}
+
+.sheet {
+  width: 100vw;
+  max-width: none;
+  height: 92dvh;
+  max-height: none;
+  margin: auto 0 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--ground);
+  color: var(--ink);
+  animation: sheet-up 0.45s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+.sheet::backdrop {
+  background: rgb(10 13 26 / 0.7);
+}
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -135,5 +337,6 @@ html:has(.site) {
   .site *,
   .site *::after {
     transition-duration: 0.01ms !important;
+    animation: none !important;
   }
 }

@@ -26,7 +26,10 @@ export default function StretchPreview({ project, onClose }) {
   return (
     <dialog
       ref={dialog}
-      onCancel={onClose}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
       aria-label={`${project.title}, live`}
       style={{ background, color }}
       className="w-screen h-[100dvh] max-w-none max-h-none m-0 p-0 overflow-hidden"
@@ -46,7 +49,7 @@ export default function StretchPreview({ project, onClose }) {
               style={{ accentColor: color }}
             />
           </label>
-          <button type="button" onClick={onClose} className="underline decoration-2 underline-offset-4 py-2">
+          <button type="button" onClick={onClose} className="link py-2">
             Close
           </button>
         </div>
