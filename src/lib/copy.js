@@ -74,17 +74,17 @@ export const isShown = (project) => !HIDDEN_PROJECTS.includes(project.title.trim
 
 // The projects with their own scene, in order: the line that crosses behind the screen, and three facts.
 const FEATURES = {
-  "sawari expert": {
-    tagline: "Everything cars.",
-    facts: ["Search by brand, model and type", "Side-by-side car comparison", "Live maps and routes with Google Maps"],
+  fotosfolio: {
+    tagline: "For photographers.",
+    facts: ["Multi-tenant, so every studio has its own space", "Dashboards, roles and user management", "One set of APIs behind web and mobile"],
   },
   "gorkha kagaj": {
     tagline: "News, twice over.",
     facts: ["A newsroom CMS with a drag-and-drop front page", "24 pages and 26 API routes on PostgreSQL", "Zero-downtime deploys on its own server"],
   },
-  fotosfolio: {
-    tagline: "For photographers.",
-    facts: ["Multi-tenant, so every studio has its own space", "Dashboards, roles and user management", "One set of APIs behind web and mobile"],
+  "sawari expert": {
+    tagline: "Everything cars.",
+    facts: ["Search by brand, model and type", "Side-by-side car comparison", "Live maps and routes with Google Maps"],
   },
 };
 

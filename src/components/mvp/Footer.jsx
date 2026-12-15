@@ -24,7 +24,7 @@ export default function Footer({ profile }) {
 
   return (
     <footer ref={footer} data-tone="hero" className="swell relative z-10 bg-hero text-hero-ink pt-[12vw] lg:pt-[9vw] overflow-clip">
-      <div className="px-5 md:px-10 grid grid-cols-2 lg:grid-cols-2 gap-x-10 gap-y-8">
+      <div className="px-5 md:px-10 grid grid-cols-2 gap-x-10 gap-y-8">
         <div className="max-lg:col-span-2">
           <p className="display text-5xl md:text-8xl mb-7">Let&rsquo;s build something.</p>
           <div className="flex flex-wrap items-center gap-x-7 gap-y-3 text-lg font-bold">

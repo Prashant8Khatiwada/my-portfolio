@@ -5,7 +5,9 @@ import { embedUrl, host } from "../../lib/sites";
 /**
  * A project's site in a frame. Where the site allows it and it answers, this is the real thing;
  * otherwise a picture of it. Set live once it's worth loading. Click to use the site: until then the
- * mouse wheel keeps scrolling this page. onPick replaces the click, for pictures and side panels.
+ * mouse wheel keeps scrolling this page. A site in another domain can't be scrolled from here, so one
+ * with a full-page picture scrolls that along with the page and swaps to the real site on click.
+ * onPick replaces the click, for pictures and side panels.
  */
 export default function LiveWindow({ project, live, onPick, pickLabel, className = "" }) {
   const view = useRef(null);
@@ -14,7 +16,8 @@ export default function LiveWindow({ project, live, onPick, pickLabel, className
   const [loaded, setLoaded] = useState(false);
   const [using, setUsing] = useState(false);
   const url = embedUrl(project);
-  const image = getFullPage(project.title) || getProjectImage(project.title, project.image_url);
+  const full = getFullPage(project.title);
+  const image = full || getProjectImage(project.title, project.image_url);
   const [background, color] = getProjectColors(project.title);
 
   useEffect(() => {
@@ -46,7 +49,7 @@ export default function LiveWindow({ project, live, onPick, pickLabel, className
       </div>
       <div ref={view} className="window-view" style={{ background, color }}>
         {image ? (
-          <img src={image} alt={`${project.title} website`} />
+          <img src={image} alt={`${project.title} website`} loading="lazy" />
         ) : (
           <span className="display absolute inset-0 grid place-items-center text-center text-[min(5vw,3.5rem)]">{project.title}</span>
         )}
@@ -62,7 +65,7 @@ export default function LiveWindow({ project, live, onPick, pickLabel, className
               width: base,
               height: size.h / scale,
               transform: `scale(${scale})`,
-              opacity: showing ? 1 : 0,
+              opacity: showing && (using || !full) ? 1 : 0,
               pointerEvents: using ? "auto" : "none",
             }}
           />

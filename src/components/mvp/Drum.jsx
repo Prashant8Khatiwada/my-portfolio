@@ -97,7 +97,7 @@ export default function Drum({ projects, onOpen }) {
         </div>
         <div className="px-5 md:px-10 grid lg:grid-cols-[1fr_auto] gap-x-16 items-end">
           <div key={project.id} className="drum-text">
-            <h3 className="display text-4xl lg:text-6xl text-pop mb-2 lg:mb-3">{project.title}</h3>
+            <h3 className="display text-4xl lg:text-[min(3.6rem,6.4svh)] lg:whitespace-nowrap text-pop mb-2 lg:mb-3">{project.title}</h3>
             <p className="text-lg lg:text-2xl leading-snug font-medium mb-4 max-w-[34em] max-lg:min-h-[3.9em]">{projectLine(project)}</p>
             <div className="flex flex-wrap items-center gap-x-7 gap-y-3 text-lg font-bold">
               <button type="button" onClick={() => onOpen(project)} className="button button-hero">How it was built</button>

@@ -17,6 +17,8 @@ import movieImg from "../assets/portfolio/movie.webp";
 import benchupImg from "../assets/portfolio/benchup.webp";
 import gorkhaKagajImg from "../assets/portfolio/gorkhaKagaj.webp";
 import gorkhaKagajFull from "../assets/portfolio/gorkhaKagajFull.webp";
+import fotosfolioFull from "../assets/portfolio/fotosfolioFull.webp";
+import sawariFull from "../assets/portfolio/sawariFull.webp";
 
 import nirgunImg from "../assets/testimonials/nirgun.webp";
 import bibekImg from "../assets/testimonials/bibek.webp";
@@ -110,8 +112,8 @@ export function getProjectImage(title, remoteUrl) {
   return null;
 }
 
-// The whole front page, top to bottom, for sites that can't be shown live.
-const FULL_PAGES = { "gorkha kagaj": gorkhaKagajFull };
+// The whole front page, top to bottom, so it can scroll along with this one.
+const FULL_PAGES = { fotosfolio: fotosfolioFull, "gorkha kagaj": gorkhaKagajFull, "sawari expert": sawariFull };
 export const getFullPage = (title = "") => FULL_PAGES[title.trim().toLowerCase()] || null;
 
 /**

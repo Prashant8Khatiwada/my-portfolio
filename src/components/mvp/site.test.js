@@ -46,7 +46,7 @@ test("the ring follows the scroll, then settles on the nearest screen", () => {
 
 test("featured projects come in a set order and the rest keep theirs", () => {
   const [featured, rest] = splitFeatured(["BenchUp", "FotosFolio", "Gorkha Kagaj", "Sawari Expert"].map((title) => ({ title })));
-  expect(featured.map((p) => p.title)).toEqual(["Sawari Expert", "Gorkha Kagaj", "FotosFolio"]);
+  expect(featured.map((p) => p.title)).toEqual(["FotosFolio", "Gorkha Kagaj", "Sawari Expert"]);
   expect(rest.map((p) => p.title)).toEqual(["BenchUp"]);
 });
 

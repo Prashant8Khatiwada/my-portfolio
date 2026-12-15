@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import useScrub, { clamp } from "../../hooks/useScrub";
+import useScrub, { clamp, prefersStill } from "../../hooks/useScrub";
 import LoadState from "./LoadState";
 
 // "React.js" and "React" are the same tool; so are "TanStack Query" and "React Query".
@@ -20,7 +20,7 @@ export default function Skills({ skills, projects, failed, retry }) {
   const used = projectsUsing(tool, projects);
 
   useScrub(wrap, (p, speed) => {
-    const lean = clamp(speed * -260, -9, 9);
+    const lean = prefersStill() ? 0 : clamp(speed * -260, -9, 9);
     rows.current.forEach((row, i) => {
       if (!row) return;
       // Each row slides exactly far enough to show all of itself, every other one backwards.

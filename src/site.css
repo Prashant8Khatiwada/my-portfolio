@@ -648,7 +648,7 @@ html:has(.site) {
   }
   .site *,
   .site *::after {
-    transition-duration: 0.01ms !important;
+    transition: none !important;
     animation: none !important;
   }
 }
