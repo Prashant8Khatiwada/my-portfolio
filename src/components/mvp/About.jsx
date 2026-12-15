@@ -1,7 +1,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { fadeIn, slideUp } from "../../lib/animations";
-import ME from "../../assets/about -me.png";
+import ME from "../../assets/about-me.webp";
 import { ArrowRight } from "lucide-react";
 
 export default function About({ profile }) {
@@ -13,7 +13,7 @@ export default function About({ profile }) {
   return (
     <section id="about" className="py-24 bg-card/50">
       <div className="container mx-auto px-6">
-        <div className="flex flex-col md:flex-row items-center gap-16">
+        <div className="flex flex-col md:flex-row-reverse items-center gap-12 md:gap-16">
           {/* Image */}
           <motion.div
             initial={fadeIn.initial}
@@ -22,11 +22,11 @@ export default function About({ profile }) {
             transition={fadeIn.transition}
             className="w-full md:w-1/2"
           >
-            <div className="relative aspect-square max-w-md mx-auto rounded-2xl overflow-hidden border-4 border-primary/30 bg-gradient-to-br from-primary/5 to-accent/5">
+            <div className="max-w-md mx-auto pt-10 rounded-3xl overflow-hidden border-4 border-primary/20 bg-gradient-to-b from-primary/30 to-accent/10">
               <img
                 src={ME}
-                alt="About Me"
-                className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+                alt="Prashant Khatiwada"
+                className="block w-4/5 mx-auto origin-bottom hover:scale-105 transition-transform duration-500"
               />
             </div>
           </motion.div>

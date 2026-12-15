@@ -2,7 +2,7 @@ import React from "react";
 import { motion } from "framer-motion";
 import { ArrowRight, Github, Linkedin, Mail } from "lucide-react";
 import { fadeIn, slideUp } from "../../lib/animations";
-import ME from "../../assets/me.png";
+import ME from "../../assets/hero-me.webp";
 import DotMorphButton from "./DotMorphButton";
 import Magnetic from "./Magnetic";
 
