@@ -5,7 +5,7 @@
  */
 import React, { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, Reorder, motion, useDragControls } from "framer-motion";
 import {
   AlertTriangle, Check, CheckCircle2, ClipboardCopy, Info, Loader2, Moon, Pencil, Plus,
   Search, Sun, Trash2, X, XCircle, Braces, GripVertical,
@@ -784,5 +784,213 @@ export function UnsavedBar({ dirty, saving, onDiscard, formId, label = "Save cha
         </motion.div>
       )}
     </AnimatePresence>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Tag input (chips)                                                   */
+/* ------------------------------------------------------------------ */
+
+/** Type and press Enter or comma to add; Backspace removes the last chip. */
+export function TagInput({ value = [], onChange, suggestions = [], placeholder = "Add a technology…", id }) {
+  const [draft, setDraft] = useState("");
+  const [focused, setFocused] = useState(false);
+  const inputRef = useRef(null);
+  const lower = value.map((v) => v.toLowerCase());
+
+  const add = (raw) => {
+    const parts = raw.split(",").map((p) => p.trim()).filter(Boolean);
+    const next = [...value];
+    parts.forEach((p) => { if (!next.some((v) => v.toLowerCase() === p.toLowerCase())) next.push(p); });
+    if (next.length !== value.length) onChange(next);
+    setDraft("");
+  };
+
+  const matches = draft.trim()
+    ? suggestions.filter((s) => s.toLowerCase().includes(draft.trim().toLowerCase()) && !lower.includes(s.toLowerCase())).slice(0, 6)
+    : [];
+
+  return (
+    <div className="relative">
+      <div
+        onClick={() => inputRef.current?.focus()}
+        className={cn(
+          "flex min-h-[40px] w-full flex-wrap items-center gap-1.5 rounded-lg border bg-card px-2 py-1.5 shadow-soft transition-[border-color,box-shadow] cursor-text",
+          focused ? "border-primary ring-4 ring-primary/15" : "border-input hover:border-muted-foreground/30",
+        )}
+      >
+        {value.map((tag, i) => (
+          <span key={`${tag}-${i}`} className="inline-flex items-center gap-1 rounded-md bg-accent pl-2 pr-1 py-0.5 text-xs font-medium text-accent-foreground">
+            {tag}
+            <button
+              type="button"
+              aria-label={`Remove ${tag}`}
+              onClick={(e) => { e.stopPropagation(); onChange(value.filter((_, j) => j !== i)); }}
+              className="rounded p-0.5 hover:bg-primary/15"
+            >
+              <X className="w-3 h-3" />
+            </button>
+          </span>
+        ))}
+        <input
+          id={id}
+          ref={inputRef}
+          value={draft}
+          onFocus={() => setFocused(true)}
+          onBlur={() => { setFocused(false); if (draft.trim()) add(draft); }}
+          onChange={(e) => (e.target.value.includes(",") ? add(e.target.value) : setDraft(e.target.value))}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") { e.preventDefault(); if (draft.trim()) add(draft); }
+            else if (e.key === "Backspace" && !draft && value.length) onChange(value.slice(0, -1));
+          }}
+          placeholder={value.length ? "" : placeholder}
+          className="min-w-[120px] flex-1 bg-transparent px-1 py-0.5 text-sm text-foreground placeholder:text-muted-foreground/70 outline-none"
+        />
+      </div>
+      {focused && matches.length > 0 && (
+        <div className="absolute left-0 right-0 top-full z-20 mt-1 rounded-lg border border-border bg-popover p-1 shadow-pop">
+          {matches.map((m) => (
+            <button
+              key={m}
+              type="button"
+              onMouseDown={(e) => { e.preventDefault(); add(m); }}
+              className="block w-full rounded-md px-2.5 py-1.5 text-left text-sm text-foreground hover:bg-muted"
+            >
+              {m}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Drag-to-reorder list                                                */
+/* ------------------------------------------------------------------ */
+
+function SortableItem({ item, children, onDragEnd, disabled }) {
+  const controls = useDragControls();
+  const handle = disabled ? null : (
+    <button
+      type="button"
+      aria-label="Drag to reorder"
+      title="Drag to reorder"
+      onPointerDown={(e) => { e.preventDefault(); controls.start(e); }}
+      className="flex h-8 w-6 flex-shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground/50 hover:bg-muted hover:text-muted-foreground active:cursor-grabbing"
+    >
+      <GripVertical className="w-4 h-4" />
+    </button>
+  );
+  return (
+    <Reorder.Item
+      value={item}
+      dragListener={false}
+      dragControls={controls}
+      onDragEnd={onDragEnd}
+      className="relative list-none"
+      whileDrag={{ scale: 1.015, zIndex: 20, boxShadow: "0 16px 40px -12px rgba(15,23,42,0.28)" }}
+    >
+      {children(handle)}
+    </Reorder.Item>
+  );
+}
+
+/**
+ * Vertical list the admin can re-order by dragging the grip. `renderItem(item, handle)`
+ * receives the drag handle to place in the row. Calls `onReorder(ids)` once, on drop.
+ */
+export function SortableList({ items, onReorder, renderItem, disabled = false, className }) {
+  const [order, setOrder] = useState(items);
+  const orderRef = useRef(items);
+  useEffect(() => { setOrder(items); orderRef.current = items; }, [items]);
+
+  const update = (next) => { orderRef.current = next; setOrder(next); };
+  const commit = () => {
+    const ids = orderRef.current.map((i) => i.id);
+    if (ids.join() !== items.map((i) => i.id).join()) onReorder(ids);
+  };
+
+  return (
+    <Reorder.Group axis="y" values={order} onReorder={update} className={cn("space-y-2", className)}>
+      {order.map((item) => (
+        <SortableItem key={item.id} item={item} onDragEnd={commit} disabled={disabled}>
+          {(handle) => renderItem(item, handle)}
+        </SortableItem>
+      ))}
+    </Reorder.Group>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Popover menu                                                        */
+/* ------------------------------------------------------------------ */
+
+export function Popover({ trigger, children, align = "right", side = "bottom", className }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e) => !ref.current?.contains(e.target) && setOpen(false);
+    const esc = (e) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  return (
+    <div ref={ref} className="relative">
+      {trigger({ open, toggle: () => setOpen((o) => !o) })}
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: side === "top" ? 4 : -4, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: side === "top" ? 4 : -4, scale: 0.98 }}
+            transition={{ duration: 0.12 }}
+            role="menu"
+            className={cn(
+              "absolute z-50 min-w-[220px] rounded-xl border border-border bg-popover p-1.5 shadow-pop",
+              align === "right" ? "right-0" : "left-0",
+              side === "top" ? "bottom-full mb-2" : "top-full mt-2",
+              className,
+            )}
+            onClick={(e) => { if (e.target.closest("[data-close]")) setOpen(false); }}
+          >
+            {children}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+export function MenuItem({ icon: Icon, children, onClick, tone, hint, as = "button", ...props }) {
+  const Comp = as;
+  return (
+    <Comp
+      type={as === "button" ? "button" : undefined}
+      role="menuitem"
+      data-close=""
+      onClick={onClick}
+      className={cn(
+        "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors",
+        tone === "danger" ? "text-destructive hover:bg-destructive/10" : "text-foreground hover:bg-muted",
+      )}
+      {...props}
+    >
+      {Icon && <Icon className={cn("w-4 h-4 flex-shrink-0", tone === "danger" ? "" : "text-muted-foreground")} />}
+      <span className="flex-1">{children}</span>
+      {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
+    </Comp>
+  );
+}
+
+export const MenuSeparator = () => <div className="my-1 h-px bg-border" />;
+
+export function Kbd({ children, className }) {
+  return (
+    <kbd className={cn("inline-flex h-5 min-w-[20px] items-center justify-center rounded border border-border bg-muted px-1 text-[10px] font-medium text-muted-foreground", className)}>
+      {children}
+    </kbd>
   );
 }

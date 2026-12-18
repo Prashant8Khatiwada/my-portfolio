@@ -369,3 +369,38 @@ export function useAnalyticsQuery(rangeDays) {
     },
   });
 }
+
+/**
+ * Saves a new order for a content table after drag-and-drop. The list re-orders at once
+ * (optimistic update) and rolls back if the database refuses.
+ */
+export function useReorderMutation(table, onError) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (ids) => {
+      const supabase = await db();
+      const results = await Promise.all(
+        ids.map((id, index) => supabase.from(table).update({ display_order: index }).eq("id", id)),
+      );
+      const failed = results.find((r) => r.error);
+      if (failed) throw failed.error;
+    },
+    onMutate: async (ids) => {
+      await queryClient.cancelQueries({ queryKey: [table] });
+      const previous = queryClient.getQueryData([table]);
+      if (previous) {
+        const byId = new Map(previous.map((row) => [row.id, row]));
+        queryClient.setQueryData(
+          [table],
+          ids.map((id, index) => ({ ...byId.get(id), display_order: index })).filter((row) => row.id),
+        );
+      }
+      return { previous };
+    },
+    onError: (err, _ids, context) => {
+      if (context?.previous) queryClient.setQueryData([table], context.previous);
+      if (onError) onError(err);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: [table] }),
+  });
+}

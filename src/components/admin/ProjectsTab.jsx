@@ -1,10 +1,16 @@
-import React, { useState, useRef, useEffect, useMemo } from "react";
-import { Braces, ClipboardPaste, ExternalLink, EyeOff, FolderKanban, Github, ImagePlus, Plus, Star, X } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { Braces, ExternalLink, Eye, EyeOff, FolderKanban, Github, MoreVertical, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import {
-  Button, Card, Field, Input, PageHeader, SearchInput, SegmentedControl, Sheet, Switch, Badge,
-  EmptyState, SkeletonGrid, EditBtn, DeleteBtn, BulletEditor, FormSection, JsonAssistant, useToast,
+  Button, Field, Input, PageHeader, SearchInput, SegmentedControl, Switch, Badge,
+  EmptyState, Skeleton, IconAction, BulletEditor, TagInput, SortableList, JsonAssistant, Popover, MenuItem, useToast,
 } from "./adminUI";
+import EditorShell, { EditorSection, useDraft, useObjectUrl } from "./EditorShell";
+import ImageField from "./ImageField";
+import { getProjectImage } from "../../lib/assetFallbacks";
+import { featureCopy, isShown, points, projectLine } from "../../lib/copy";
 import { cn } from "../../lib/utils";
+
+const EMPTY = { title: "", description: "", tags: [], live_url: "", github_url: "", featured: false, active: true, image_url: null };
 
 const AI_PROMPT = `You are an expert technical copywriter and developer relations agent. Your task is to analyze the provided raw project details, codebase excerpts, or README content, and extract it into a highly polished, clean JSON metadata structure matching the schema below.
 
@@ -15,7 +21,6 @@ const AI_PROMPT = `You are an expert technical copywriter and developer relation
 4. **live_url**: If a live preview, website, or deployment URL is mentioned, extract it. Otherwise, set it to null.
 5. **github_url**: If a GitHub, GitLab, or bitbucket repository URL is mentioned, extract it. Otherwise, set it to null.
 6. **featured**: Determine if this is a major/signature project (true) or a standard project (false). Default to true if it seems like a core piece of work.
-7. **display_order**: Set to 0.
 
 ### JSON SCHEMA:
 {
@@ -24,8 +29,7 @@ const AI_PROMPT = `You are an expert technical copywriter and developer relation
   "tags": ["String"],
   "live_url": "String or null",
   "github_url": "String or null",
-  "featured": Boolean,
-  "display_order": Number
+  "featured": Boolean
 }
 
 ### CRITICAL REQUIREMENT:
@@ -34,176 +38,146 @@ Output ONLY the JSON block. Do not include markdown code block styling (\`\`\`js
 Here are the project details to analyze:
 [INSERT YOUR PROJECT DESCRIPTION, README CONTENT, OR BULLET POINTS HERE]`;
 
-function ImageDrop({ file, setFile, existingUrl }) {
-  const toast = useToast();
-  const input = useRef(null);
-  const [preview, setPreview] = useState(null);
-  const [dragging, setDragging] = useState(false);
+const fromRow = (p) => ({
+  title: p.title || "",
+  description: p.description || "",
+  tags: Array.isArray(p.tags) ? p.tags : [],
+  live_url: p.live_url || "",
+  github_url: p.github_url || "",
+  featured: Boolean(p.featured),
+  active: p.active !== false,
+  image_url: p.image_url || null,
+});
 
-  useEffect(() => {
-    if (!file) return setPreview(null);
-    const url = URL.createObjectURL(file);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+const fromJson = (p) => ({
+  ...EMPTY,
+  title: p.title || "",
+  description: p.description || "",
+  tags: Array.isArray(p.tags) ? p.tags : String(p.tags || "").split(",").map((t) => t.trim()).filter(Boolean),
+  live_url: p.live_url || "",
+  github_url: p.github_url || "",
+  featured: p.featured !== undefined ? Boolean(p.featured) : false,
+  active: p.active !== undefined ? Boolean(p.active) : true,
+});
 
-  const accept = (f) => {
-    if (f && f.type.startsWith("image/")) setFile(f);
-    else if (f) toast("Please choose an image file.", "warning");
-  };
-
-  const pasteFromClipboard = async () => {
-    try {
-      const items = await navigator.clipboard.read();
-      for (const item of items) {
-        const type = item.types.find((t) => t.startsWith("image/"));
-        if (type) {
-          const blob = await item.getType(type);
-          setFile(new File([blob], `pasted-image-${Date.now()}.${type.split("/")[1]}`, { type }));
-          toast("Image pasted from clipboard", "success");
-          return;
-        }
-      }
-      toast("No image found in the clipboard.", "warning");
-    } catch {
-      toast("Click the drop area and press Ctrl/⌘ + V to paste.", "info");
-    }
-  };
-
-  const shown = preview || existingUrl;
-
+function LinkInput({ value, onChange, placeholder, icon: Icon }) {
+  const valid = /^https?:\/\/\S+\.\S+/.test(value || "");
   return (
-    <div
-      tabIndex={0}
-      onPaste={(e) => {
-        const item = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"));
-        if (item) { e.preventDefault(); accept(item.getAsFile()); toast("Image pasted from clipboard", "success"); }
-      }}
-      onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
-      onDragLeave={() => setDragging(false)}
-      onDrop={(e) => { e.preventDefault(); setDragging(false); accept(e.dataTransfer.files?.[0]); }}
-      className={cn(
-        "relative overflow-hidden rounded-xl border-2 border-dashed transition-colors outline-none focus-visible:ring-4 focus-visible:ring-primary/15",
-        dragging ? "border-primary bg-accent" : "border-border bg-muted/40 hover:border-muted-foreground/30",
-      )}
-    >
-      <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => accept(e.target.files?.[0])} />
-      {shown ? (
-        <div className="group relative aspect-[16/9]">
-          <img src={shown} alt="Thumbnail preview" className="h-full w-full object-cover" />
-          <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/50 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
-            <Button size="sm" variant="secondary" onClick={() => input.current?.click()}>Replace</Button>
-            {file && <Button size="sm" variant="secondary" icon={X} onClick={() => setFile(null)}>Undo</Button>}
-          </div>
-          {file && <Badge tone="primary" className="absolute left-2 top-2">New image · {file.name.slice(0, 24)}</Badge>}
-        </div>
-      ) : (
-        <div className="flex flex-col items-center justify-center gap-3 px-6 py-10 text-center">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-card text-muted-foreground shadow-soft">
-            <ImagePlus className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-sm font-medium text-foreground">Drop an image, or paste one</p>
-            <p className="text-xs text-muted-foreground mt-0.5">PNG, JPG or WebP · 16:9 looks best</p>
-          </div>
-          <div className="flex gap-2">
-            <Button size="sm" variant="secondary" onClick={() => input.current?.click()}>Browse</Button>
-            <Button size="sm" variant="ghost" icon={ClipboardPaste} onClick={pasteFromClipboard}>Paste</Button>
-          </div>
-        </div>
-      )}
+    <div className="flex gap-2">
+      <div className="relative flex-1">
+        <Icon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+        <Input type="url" className="pl-9" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
+      </div>
+      <a
+        href={valid ? value : undefined}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-disabled={!valid}
+        title="Open link"
+        className={cn("inline-flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground", valid ? "hover:bg-muted hover:text-foreground" : "pointer-events-none opacity-40")}
+      >
+        <ExternalLink className="h-4 w-4" />
+      </a>
     </div>
   );
 }
 
-function TagPreview({ tags }) {
-  const list = (typeof tags === "string" ? tags.split(",") : tags || []).map((t) => t.trim()).filter(Boolean);
-  if (!list.length) return null;
-  return (
-    <div className="flex flex-wrap gap-1.5 pt-1">
-      {list.map((t, i) => <Badge key={`${t}-${i}`} tone="primary">{t}</Badge>)}
-    </div>
-  );
-}
-
-export default function ProjectsTab({
-  projects, projectLoading, projectForm, setProjectForm,
-  projectImageFile, setProjectImageFile,
-  editingProjectId, setEditingProjectId,
-  resetProjectForm, saveProject, deleteProject, saving,
-}) {
+export default function ProjectsTab({ rows, loading, api }) {
   const toast = useToast();
-  const [open, setOpen] = useState(false);
+  const [editor, setEditor] = useState({ open: false, id: null });
+  const { draft, set, setDraft, reset, dirty } = useDraft(EMPTY);
+  const [imageFile, setImageFile] = useState(null);
+  const imageUrl = useObjectUrl(imageFile);
+  const [saving, setSaving] = useState(false);
   const [jsonOpen, setJsonOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
 
-  const editing = projects.find((p) => p.id === editingProjectId);
-  const set = (key, value) => setProjectForm((f) => ({ ...f, [key]: value }));
-
+  const allTags = useMemo(() => [...new Set(rows.flatMap((p) => p.tags || []))].sort(), [rows]);
   const counts = useMemo(() => ({
-    all: projects.length,
-    featured: projects.filter((p) => p.featured).length,
-    hidden: projects.filter((p) => p.active === false).length,
-  }), [projects]);
+    all: rows.length,
+    featured: rows.filter((p) => p.featured).length,
+    hidden: rows.filter((p) => p.active === false).length,
+  }), [rows]);
 
+  const filtering = filter !== "all" || query.trim() !== "";
   const visible = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return projects.filter((p) => {
+    return rows.filter((p) => {
       if (filter === "featured" && !p.featured) return false;
       if (filter === "hidden" && p.active !== false) return false;
-      if (!q) return true;
-      return `${p.title} ${p.description} ${(p.tags || []).join(" ")}`.toLowerCase().includes(q);
+      return !q || `${p.title} ${p.description} ${(p.tags || []).join(" ")}`.toLowerCase().includes(q);
     });
-  }, [projects, query, filter]);
+  }, [rows, query, filter]);
 
-  const openNew = () => { resetProjectForm(); setOpen(true); };
-  const openEdit = (project) => {
-    setEditingProjectId(project.id);
-    setProjectImageFile(null);
-    setProjectForm({
-      title: project.title || "",
-      description: project.description || "",
-      tags: (project.tags || []).join(", "),
-      live_url: project.live_url || "",
-      github_url: project.github_url || "",
-      featured: Boolean(project.featured),
-      display_order: project.display_order || 0,
-      active: project.active !== false,
-    });
-    setOpen(true);
+  const openEditor = (row, initial) => {
+    setImageFile(null);
+    reset(row ? fromRow(row) : EMPTY);
+    if (initial) setDraft(initial);
+    setEditor({ open: true, id: row?.id || null });
   };
-  const close = () => { setOpen(false); resetProjectForm(); };
+  const closeEditor = () => setEditor((e) => ({ ...e, open: false }));
+
+  const editing = rows.find((p) => p.id === editor.id);
+  const isDirty = dirty || !!imageFile;
+
+  const payloadFrom = (d) => ({
+    title: d.title.trim(),
+    description: d.description.split("\n").map((l) => l.trim()).filter(Boolean).join("\n"),
+    tags: d.tags,
+    live_url: d.live_url.trim() || null,
+    github_url: d.github_url.trim() || null,
+    featured: d.featured,
+    active: d.active,
+    image_url: d.image_url,
+  });
 
   const submit = async (e) => {
-    const ok = await saveProject(e);
-    if (ok) setOpen(false);
+    e.preventDefault();
+    if (!draft.title.trim()) return toast("Give the project a title first.", "warning");
+    setSaving(true);
+    try {
+      const payload = payloadFrom(draft);
+      if (imageFile) payload.image_url = await api.upload(imageFile, "projects");
+      if (!editor.id) payload.display_order = rows.reduce((m, r) => Math.max(m, r.display_order ?? 0), -1) + 1;
+      if (await api.save(editor.id, payload)) {
+        toast(editor.id ? "Project updated" : "Project created");
+        closeEditor();
+      }
+    } catch { /* upload error already shown */ } finally {
+      setSaving(false);
+    }
   };
 
-  const fromJson = (p) => ({
-    title: p.title || "",
-    description: p.description || "",
-    tags: Array.isArray(p.tags) ? p.tags.join(", ") : p.tags || "",
-    live_url: p.live_url || "",
-    github_url: p.github_url || "",
-    featured: p.featured !== undefined ? Boolean(p.featured) : false,
-    display_order: p.display_order !== undefined ? Number(p.display_order) : 0,
-    active: p.active !== undefined ? Boolean(p.active) : true,
-  });
+  // What the public Work section would show with this draft in place.
+  const preview = useMemo(() => {
+    if (!editor.open) return null;
+    const row = { ...(editing || {}), ...payloadFrom(draft), id: editor.id || "draft", image_url: imageUrl || draft.image_url };
+    if (!row.title) row.title = "Untitled project";
+    const list = editor.id ? rows.map((r) => (r.id === editor.id ? row : r)) : [...rows, row];
+    const projects = list.filter((r) => r.id === row.id || (r.active !== false && isShown(r)));
+    const version = JSON.stringify(row);
+    return { section: "projects", data: { projects, version }, itemData: { projects: [row], version } };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor, draft, imageUrl, rows]);
+
+  const quickToggle = async (row, patch, message) => {
+    if (await api.save(row.id, patch)) toast(message);
+  };
 
   return (
     <div>
       <PageHeader
         title="Projects"
-        description="Case studies and work samples shown in your portfolio."
+        description="Case studies and work samples. Drag to set the order they appear in."
         actions={
           <>
             <Button variant="secondary" icon={Braces} onClick={() => setJsonOpen(true)}>AI import</Button>
-            <Button icon={Plus} onClick={openNew}>New project</Button>
+            <Button icon={Plus} onClick={() => openEditor(null)}>New project</Button>
           </>
         }
       >
-        {projects.length > 0 && (
+        {rows.length > 0 && (
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <SegmentedControl
               value={filter}
@@ -219,161 +193,160 @@ export default function ProjectsTab({
         )}
       </PageHeader>
 
-      {projectLoading ? (
-        <SkeletonGrid itemClass="h-72" />
-      ) : projects.length === 0 ? (
+      {loading ? (
+        <div className="space-y-2">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[84px] w-full rounded-xl" />)}</div>
+      ) : rows.length === 0 ? (
         <EmptyState
           icon={FolderKanban}
           title="No projects yet"
-          description="Add your first project to start building your portfolio."
-          action={<Button icon={Plus} onClick={openNew}>New project</Button>}
+          description="Add your first project, or paste a README into AI import to draft one for you."
+          action={<Button icon={Plus} onClick={() => openEditor(null)}>New project</Button>}
         />
       ) : visible.length === 0 ? (
         <EmptyState icon={FolderKanban} title="No matching projects" description="Try a different search or filter." />
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {visible.map((project) => (
-            <Card key={project.id} className={cn("group flex flex-col overflow-hidden transition-shadow hover:shadow-pop", project.active === false && "opacity-70")}>
-              <button type="button" onClick={() => openEdit(project)} className="relative block aspect-[16/9] w-full overflow-hidden bg-muted text-left" aria-label={`Edit ${project.title}`}>
-                {project.image_url ? (
-                  <img src={project.image_url} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
-                ) : (
-                  <div className="flex h-full items-center justify-center">
-                    <FolderKanban className="w-8 h-8 text-muted-foreground/40" />
-                  </div>
+        <SortableList
+          items={visible}
+          disabled={filtering}
+          onReorder={api.reorder}
+          renderItem={(project, handle) => {
+            const thumb = getProjectImage(project.title, project.image_url);
+            const firstLine = (project.description || "").split("\n")[0];
+            return (
+              <div
+                className={cn(
+                  "group flex items-center gap-3 rounded-xl border border-border bg-card p-2.5 pr-3 shadow-soft transition-colors hover:border-muted-foreground/25",
+                  project.active === false && "bg-muted/40",
                 )}
-                <div className="absolute left-3 top-3 flex gap-1.5">
-                  {project.featured && <Badge tone="warning" className="bg-card/90 backdrop-blur"><Star className="w-3 h-3 fill-current" />Featured</Badge>}
-                  {project.active === false && <Badge className="bg-card/90 backdrop-blur"><EyeOff className="w-3 h-3" />Hidden</Badge>}
-                </div>
-              </button>
-              <div className="flex flex-1 flex-col p-4">
-                <h3 className="text-[15px] font-semibold text-foreground leading-snug line-clamp-1">{project.title}</h3>
-                <p className="mt-1 text-sm text-muted-foreground leading-relaxed line-clamp-2 flex-1">
-                  {(project.description || "").split("\n")[0]}
-                </p>
-                {(project.tags || []).length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-1">
-                    {project.tags.slice(0, 4).map((tag, i) => <Badge key={i}>{tag}</Badge>)}
-                    {project.tags.length > 4 && <span className="text-[11px] text-muted-foreground self-center">+{project.tags.length - 4}</span>}
-                  </div>
-                )}
-                <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
-                  <div className="flex items-center gap-0.5">
-                    {project.live_url && (
-                      <a href={project.live_url} target="_blank" rel="noopener noreferrer" aria-label="Open live site" title="Live site" className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
-                        <ExternalLink className="w-4 h-4" />
-                      </a>
+              >
+                {handle}
+                <button type="button" onClick={() => openEditor(project)} className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4 text-left">
+                  <div className="relative aspect-[2/1] w-20 flex-shrink-0 overflow-hidden rounded-lg border border-border bg-muted sm:w-36">
+                    {thumb ? (
+                      <img src={thumb} alt="" loading="lazy" className={cn("h-full w-full object-cover", project.active === false && "grayscale opacity-60")} />
+                    ) : (
+                      <div className="flex h-full items-center justify-center"><FolderKanban className="h-5 w-5 text-muted-foreground/50" /></div>
                     )}
-                    {project.github_url && (
-                      <a href={project.github_url} target="_blank" rel="noopener noreferrer" aria-label="Open repository" title="Repository" className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
-                        <Github className="w-4 h-4" />
-                      </a>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <p className="truncate text-[15px] font-semibold text-foreground">{project.title}</p>
+                      {project.featured && <Badge tone="warning" className="hidden sm:inline-flex"><Star className="h-3 w-3 fill-current" />Featured</Badge>}
+                      {project.active === false && <Badge className="hidden sm:inline-flex"><EyeOff className="h-3 w-3" />Hidden</Badge>}
+                    </div>
+                    {firstLine && <p className="mt-0.5 truncate text-sm text-muted-foreground">{firstLine}</p>}
+                    {(project.tags || []).length > 0 && (
+                      <p className="mt-1 hidden truncate text-xs text-muted-foreground/80 md:block">{project.tags.join(" · ")}</p>
                     )}
-                    <span className="ml-1 text-[11px] text-muted-foreground tabular-nums">#{project.display_order ?? 0}</span>
                   </div>
-                  <div className="flex gap-0.5">
-                    <EditBtn onClick={() => openEdit(project)} />
-                    <DeleteBtn onClick={() => deleteProject(project.id)} />
-                  </div>
+                </button>
+                <Popover
+                  className="sm:hidden"
+                  trigger={({ toggle }) => <IconAction icon={MoreVertical} label="Actions" onClick={toggle} className="sm:hidden" />}
+                >
+                  <MenuItem icon={Pencil} onClick={() => openEditor(project)}>Edit</MenuItem>
+                  <MenuItem icon={Star} onClick={() => quickToggle(project, { featured: !project.featured }, project.featured ? "Removed from featured" : "Marked as featured")}>
+                    {project.featured ? "Unfeature" : "Feature"}
+                  </MenuItem>
+                  <MenuItem icon={project.active === false ? Eye : EyeOff} onClick={() => quickToggle(project, { active: project.active === false }, project.active === false ? "Now visible on portfolio" : "Hidden from portfolio")}>
+                    {project.active === false ? "Show on portfolio" : "Hide from portfolio"}
+                  </MenuItem>
+                  <MenuItem icon={Trash2} tone="danger" onClick={() => api.remove(project.id, project.title)}>Delete</MenuItem>
+                </Popover>
+                <div className="hidden flex-shrink-0 items-center gap-0.5 sm:flex">
+                  <IconAction
+                    icon={Star}
+                    label={project.featured ? "Remove from featured" : "Mark as featured"}
+                    onClick={() => quickToggle(project, { featured: !project.featured }, project.featured ? "Removed from featured" : "Marked as featured")}
+                    className={project.featured ? "text-warning hover:text-warning [&_svg]:fill-current" : ""}
+                  />
+                  <IconAction
+                    icon={project.active === false ? EyeOff : Eye}
+                    label={project.active === false ? "Show on portfolio" : "Hide from portfolio"}
+                    onClick={() => quickToggle(project, { active: project.active === false }, project.active === false ? "Now visible on portfolio" : "Hidden from portfolio")}
+                  />
+                  <IconAction icon={Pencil} label="Edit" onClick={() => openEditor(project)} />
+                  <IconAction icon={Trash2} label="Delete" tone="danger" onClick={() => api.remove(project.id, project.title)} />
                 </div>
               </div>
-            </Card>
-          ))}
-        </div>
+            );
+          }}
+        />
       )}
+      {filtering && visible.length > 1 && <p className="mt-3 text-center text-xs text-muted-foreground">Clear the search and filter to reorder.</p>}
 
-      <Sheet
-        open={open}
-        onClose={close}
-        as="form"
+      <EditorShell
+        open={editor.open}
+        title={editor.id ? draft.title || "Untitled project" : "New project"}
+        subtitle={editor.id ? "Editing project" : "Add a project to your portfolio"}
+        dirty={isDirty}
+        saving={saving}
+        onClose={closeEditor}
         onSubmit={submit}
-        width="max-w-2xl"
-        title={editingProjectId ? "Edit project" : "New project"}
-        description={editingProjectId ? editing?.title : "Add a project to your portfolio."}
-        footer={
-          <>
-            <Button variant="ghost" onClick={close}>Cancel</Button>
-            <Button type="submit" loading={saving}>{editingProjectId ? "Save changes" : "Create project"}</Button>
-          </>
-        }
+        saveLabel={editor.id ? "Save changes" : "Create project"}
+        preview={preview}
       >
-        <div className="space-y-8">
-          <FormSection title="Basics">
-            <Field label="Title" required>
-              <Input value={projectForm.title} onChange={(e) => set("title", e.target.value)} placeholder="My awesome project" required />
+        <div className="space-y-5">
+          <EditorSection title="Details">
+            <Field label="Project name" required>
+              <Input value={draft.title} onChange={(e) => set("title", e.target.value)} placeholder="e.g. Fotosfolio" className="h-11 text-base font-medium" required autoFocus={!editor.id} />
             </Field>
-            <Field label="Highlights" hint="Each point becomes a bullet on the project card.">
-              {() => <BulletEditor value={projectForm.description} onChange={(v) => set("description", v)} />}
+            <Field label="Highlights" hint="Two or three short points about what you built and the impact. Each becomes a bullet.">
+              {() => <BulletEditor value={draft.description} onChange={(v) => set("description", v)} placeholder="Built a cloud platform for 2,000+ photographers…" />}
             </Field>
-            <Field label="Technologies" hint="Separate with commas.">
-              {(id) => (
-                <div className="space-y-2">
-                  <Input id={id} value={projectForm.tags} onChange={(e) => set("tags", e.target.value)} placeholder="React, TypeScript, Tailwind, Supabase" />
-                  <TagPreview tags={projectForm.tags} />
-                </div>
-              )}
-            </Field>
-          </FormSection>
-
-          <FormSection title="Thumbnail">
-            <ImageDrop file={projectImageFile} setFile={setProjectImageFile} existingUrl={editing?.image_url} />
-          </FormSection>
-
-          <FormSection title="Links">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="Live site" optional>
-                <Input type="url" value={projectForm.live_url} onChange={(e) => set("live_url", e.target.value)} placeholder="https://example.com" />
-              </Field>
-              <Field label="Repository" optional>
-                <Input type="url" value={projectForm.github_url} onChange={(e) => set("github_url", e.target.value)} placeholder="https://github.com/user/repo" />
-              </Field>
-            </div>
-          </FormSection>
-
-          <FormSection title="Visibility">
-            <div className="divide-y divide-border rounded-xl border border-border">
-              <Switch className="p-4" checked={projectForm.active !== false} onChange={(v) => set("active", v)} label="Visible on portfolio" description="Hidden projects stay here as drafts." />
-              <Switch className="p-4" checked={!!projectForm.featured} onChange={(v) => set("featured", v)} label="Featured" description="Highlighted on the front page and used in the CV." />
-              <div className="flex items-center justify-between gap-4 p-4">
-                <div>
-                  <p className="text-sm font-medium text-foreground">Display order</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Lower numbers appear first.</p>
-                </div>
-                <Input type="number" aria-label="Display order" className="w-24 text-right" value={projectForm.display_order} onChange={(e) => set("display_order", e.target.value)} />
+            {draft.title.trim() && (projectLine({ ...draft }) !== (points(draft)[0] || "") || featureCopy(draft)) && (
+              <div className="rounded-lg border border-warning/30 bg-warning/[0.07] px-3.5 py-3 text-xs leading-relaxed text-foreground/80">
+                {featureCopy(draft)
+                  ? "This is one of the three showcase projects. Its tagline and facts on the front page are written in src/lib/copy.js; your highlights appear when someone opens the project."
+                  : "On the front page this project's one-line summary comes from src/lib/copy.js, not the first highlight. The full list shows when someone opens the project."}
               </div>
+            )}
+            <Field label="Tech stack" hint="Press Enter or comma after each one. Most important first.">
+              {(id) => <TagInput id={id} value={draft.tags} onChange={(v) => set("tags", v)} suggestions={allTags} />}
+            </Field>
+          </EditorSection>
+
+          <EditorSection title="Cover image" description="A screenshot of the product. Cropped to 2:1 to match the site.">
+            <ImageField
+              value={draft.image_url}
+              file={imageFile}
+              onFileChange={setImageFile}
+              onRemove={() => set("image_url", null)}
+              aspect={2}
+              maxWidth={1600}
+              fallback={!draft.image_url ? getProjectImage(draft.title, null) : null}
+            />
+          </EditorSection>
+
+          <EditorSection title="Links">
+            <Field label="Live site" optional>
+              <LinkInput icon={ExternalLink} value={draft.live_url} onChange={(v) => set("live_url", v)} placeholder="https://example.com" />
+            </Field>
+            <Field label="Source code" optional>
+              <LinkInput icon={Github} value={draft.github_url} onChange={(v) => set("github_url", v)} placeholder="https://github.com/you/repo" />
+            </Field>
+          </EditorSection>
+
+          <EditorSection title="Visibility">
+            <div className="-my-1 divide-y divide-border">
+              <Switch className="py-3" checked={draft.active} onChange={(v) => set("active", v)} label="Show on portfolio" description="Turn off to keep it here as a draft." />
+              <Switch className="py-3" checked={draft.featured} onChange={(v) => set("featured", v)} label="Featured" description="Marks it as a key project. The CV generator uses this." />
             </div>
-          </FormSection>
+          </EditorSection>
         </div>
-      </Sheet>
+      </EditorShell>
 
       <JsonAssistant
         open={jsonOpen}
         onClose={() => setJsonOpen(false)}
         title="AI project import"
-        description="Generate a project from a README or rough notes using any AI chat."
+        description="Draft a project from a README or rough notes using any AI chat."
         copyText={AI_PROMPT}
         copyLabel="Copy AI prompt"
         onApply={(p) => {
-          resetProjectForm();
-          setProjectForm(fromJson(p));
           setJsonOpen(false);
-          setOpen(true);
-          toast("Loaded — review the details, then create.", "info");
-        }}
-        extraAction={{
-          label: "Create directly",
-          onClick: async (p) => {
-            const f = fromJson(p);
-            const ok = await saveProject(null, {
-              ...f,
-              title: f.title || "Untitled Project",
-              tags: f.tags.split(",").map((t) => t.trim()).filter(Boolean),
-              live_url: f.live_url || null,
-              github_url: f.github_url || null,
-            });
-            if (ok) setJsonOpen(false);
-          },
+          openEditor(null, fromJson(p));
+          toast("Draft ready — review it, then create.", "info");
         }}
       />
     </div>

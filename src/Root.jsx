@@ -6,6 +6,7 @@ import App from "./App";
 // Admin pulls in charts and the PDF engine, so visitors should not download it.
 const AdminLogin = lazy(() => import("./pages/AdminLogin"));
 const Admin = lazy(() => import("./pages/Admin"));
+const AdminPreview = lazy(() => import("./pages/AdminPreview"));
 const AdminRoute = lazy(() => import("./components/AdminRoute").then((m) => ({ default: m.AdminRoute })));
 
 /** The whole app, shared by the browser and scripts/prerender.js. `content` is the database as it was at build time. */
@@ -30,6 +31,8 @@ export default function Root({ Router, content, ...routerProps }) {
         <Routes>
           <Route path="/" element={<App />} />
           <Route path="/admin/login" element={<Suspense fallback={null}><AdminLogin /></Suspense>} />
+          {/* Rendered inside the editor's live-preview frame; shows only what the editor posts to it. */}
+          <Route path="/admin/preview" element={<Suspense fallback={null}><AdminPreview /></Suspense>} />
           <Route
             path="/admin/*"
             element={

@@ -1,15 +1,8 @@
-import React, { useState, useEffect, useMemo } from "react";
-import { BarChart3, Braces, CalendarDays, FileText, Lock } from "lucide-react";
-import {
-  Button, Card, CardHeader, CardBody, Field, Input, Textarea, PageHeader, Skeleton,
-  JsonAssistant, UnsavedBar, useToast,
-} from "./adminUI";
-
-const EMPTY = {
-  about_title: "", about_subtitle: "",
-  about_description_1: "", about_description_2: "",
-  stats_experience: "", stats_clients: "", stats_technologies: "",
-};
+import React, { useEffect, useMemo, useState } from "react";
+import { Braces, CalendarDays, Lock } from "lucide-react";
+import { Button, Field, Input, Textarea, Skeleton, JsonAssistant, useToast } from "./adminUI";
+import EditorShell, { EditorSection, WordingNotice, useDraft, useJustSaved } from "./EditorShell";
+import { reword } from "../../lib/copy";
 
 function fromProfile(p) {
   const validDate = p?.stats_experience && p.stats_experience.includes("-");
@@ -31,112 +24,136 @@ const TEMPLATE = {
 };
 
 function yearsSince(date) {
-  if (!date) return null;
+  if (!date) return "—";
   const ms = Date.now() - new Date(date).getTime();
-  if (Number.isNaN(ms) || ms < 0) return null;
+  if (Number.isNaN(ms) || ms < 0) return "—";
   const years = ms / (365.25 * 86400000);
   return years < 1 ? "<1" : `${Math.floor(years)}+`;
 }
 
+const wordCount = (t) => (t.trim() ? t.trim().split(/\s+/).length : 0);
+
 export default function AboutTab({ profile, loading, saveProfile, saving, projectsCount = 0 }) {
   const toast = useToast();
-  const [form, setForm] = useState(EMPTY);
-  const [jsonOpen, setJsonOpen] = useState(false);
   const initial = useMemo(() => fromProfile(profile), [profile]);
+  const { draft, set, setDraft, reset, dirty, discard } = useDraft(initial);
+  const [justSaved, flashSaved] = useJustSaved();
+  const [jsonOpen, setJsonOpen] = useState(false);
 
-  useEffect(() => setForm(initial), [initial]);
-
-  const dirty = useMemo(() => Object.keys(EMPTY).some((k) => form[k] !== initial[k]), [form, initial]);
-  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  useEffect(() => reset(initial), [initial, reset]);
 
   const submit = async (e) => {
     e.preventDefault();
-    try { await saveProfile({ ...form, stats_projects: String(projectsCount) }); } catch { /* toast shown by mutation */ }
+    if (await saveProfile({ ...draft, stats_projects: String(projectsCount) })) { reset(draft); flashSaved(); toast("About section saved"); }
   };
+
+  const preview = useMemo(() => ({ section: "about", data: { profile: { ...profile, ...draft } } }), [profile, draft]);
 
   if (loading) {
     return (
-      <div className="space-y-4">
-        <Skeleton className="h-10 w-48" />
-        <Skeleton className="h-96 w-full rounded-xl" />
+      <div className="mx-auto max-w-3xl space-y-4 p-8">
+        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-80 w-full rounded-xl" />
       </div>
     );
   }
 
   const stats = [
-    { label: "Years experience", value: yearsSince(form.stats_experience) ?? "—" },
+    { label: "Years experience", value: yearsSince(draft.stats_experience) },
     { label: "Projects", value: projectsCount },
-    { label: "Happy clients", value: form.stats_clients || "—" },
-    { label: "Technologies", value: form.stats_technologies || "—" },
+    { label: "Happy clients", value: draft.stats_clients || "—" },
+    { label: "Technologies", value: draft.stats_technologies || "—" },
   ];
 
   return (
-    <div>
-      <PageHeader
-        title="About"
-        description="Your story and the numbers shown in the About section."
-        actions={<Button variant="secondary" icon={Braces} onClick={() => setJsonOpen(true)}>Import JSON</Button>}
-      />
+    <>
+      <EditorShell
+        variant="embedded"
+        title="About section"
+        subtitle="Your story and the numbers beside it"
+        dirty={dirty}
+        saving={saving}
+        justSaved={justSaved}
+        onSubmit={submit}
+        onDiscard={discard}
+        preview={preview}
+      >
+        <div className="space-y-5">
+          <div className="flex items-start justify-between gap-4">
+            <p className="text-sm text-muted-foreground">Write like you talk. Short paragraphs, concrete examples.</p>
+            <Button variant="ghost" size="sm" icon={Braces} onClick={() => setJsonOpen(true)}>Import JSON</Button>
+          </div>
 
-      <form id="about-form" onSubmit={submit} className="space-y-6">
-        <Card>
-          <CardHeader icon={FileText} title="Story" description="Two short paragraphs work best." />
-          <CardBody className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            <Field label="Section title" required>
-              <Input value={form.about_title} onChange={set("about_title")} placeholder="About Me" required />
-            </Field>
-            <Field label="Eyebrow / subtitle" required>
-              <Input value={form.about_subtitle} onChange={set("about_subtitle")} placeholder="Get To Know Me" required />
-            </Field>
-            <Field label="First paragraph" className="md:col-span-2">
-              <Textarea value={form.about_description_1} onChange={set("about_description_1")} rows={4} placeholder="Who you are and what you do…" />
-            </Field>
-            <Field label="Second paragraph" optional className="md:col-span-2">
-              <Textarea value={form.about_description_2} onChange={set("about_description_2")} rows={4} placeholder="What drives you, how you work…" />
-            </Field>
-          </CardBody>
-        </Card>
+          <EditorSection title="Heading">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="Small label above" hint="e.g. “Get to know me”">
+                <Input value={draft.about_subtitle} onChange={(e) => set("about_subtitle", e.target.value)} placeholder="Get To Know Me" />
+              </Field>
+              <Field label="Section title">
+                <Input value={draft.about_title} onChange={(e) => set("about_title", e.target.value)} placeholder="About Me" />
+              </Field>
+            </div>
+          </EditorSection>
 
-        <Card>
-          <CardHeader icon={BarChart3} title="Stats" description="Counters shown beside your bio." />
-          <CardBody>
-            <div className="mb-6 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border md:grid-cols-4">
+          <EditorSection title="Your story">
+            <Field label="First paragraph" hint={`${wordCount(draft.about_description_1)} words · who you are and what you do.`}>
+              {(id) => (
+                <div className="space-y-2">
+                  <Textarea id={id} value={draft.about_description_1} onChange={(e) => set("about_description_1", e.target.value)} rows={5} className="text-[15px]" />
+                  <WordingNotice value={draft.about_description_1} shown={reword(draft.about_description_1)} onUse={(v) => set("about_description_1", v)}>
+                    This is older text, so your site shows a rewritten version instead:
+                  </WordingNotice>
+                </div>
+              )}
+            </Field>
+            <Field label="Second paragraph" optional hint={`${wordCount(draft.about_description_2)} words · how you work, what drives you.`}>
+              {(id) => (
+                <div className="space-y-2">
+                  <Textarea id={id} value={draft.about_description_2} onChange={(e) => set("about_description_2", e.target.value)} rows={5} className="text-[15px]" />
+                  <WordingNotice value={draft.about_description_2} shown={reword(draft.about_description_2)} onUse={(v) => set("about_description_2", v)}>
+                    This is older text, so your site shows a rewritten version instead:
+                  </WordingNotice>
+                </div>
+              )}
+            </Field>
+          </EditorSection>
+
+          <EditorSection title="Stats" description="Counters shown beside your bio.">
+            <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
               {stats.map((s) => (
-                <div key={s.label} className="bg-background/60 px-4 py-4">
-                  <p className="font-display text-2xl font-semibold text-foreground tabular-nums">{s.value}</p>
+                <div key={s.label} className="bg-background px-4 py-3.5">
+                  <p className="font-display text-2xl font-semibold tabular-nums text-foreground">{s.value}</p>
                   <p className="text-xs text-muted-foreground">{s.label}</p>
                 </div>
               ))}
             </div>
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              <Field label="Career start date" hint="Years of experience are worked out from this.">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="Career start date" hint="Years of experience are counted from this.">
                 {(id) => (
                   <div className="relative">
-                    <CalendarDays className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
-                    <Input id={id} type="date" className="pl-9" value={form.stats_experience} onChange={set("stats_experience")} />
+                    <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input id={id} type="date" className="pl-9" value={draft.stats_experience} onChange={(e) => set("stats_experience", e.target.value)} />
                   </div>
                 )}
               </Field>
-              <Field label="Projects completed" hint="Counted automatically from Projects.">
+              <Field label="Projects completed" hint="Counted from your Projects automatically.">
                 {(id) => (
                   <div className="relative">
-                    <Lock className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
+                    <Lock className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
                     <Input id={id} value={projectsCount} disabled readOnly />
                   </div>
                 )}
               </Field>
               <Field label="Happy clients">
-                <Input inputMode="numeric" value={form.stats_clients} onChange={set("stats_clients")} placeholder="20" />
+                <Input inputMode="numeric" value={draft.stats_clients} onChange={(e) => set("stats_clients", e.target.value)} placeholder="20" />
               </Field>
               <Field label="Technologies">
-                <Input inputMode="numeric" value={form.stats_technologies} onChange={set("stats_technologies")} placeholder="10" />
+                <Input inputMode="numeric" value={draft.stats_technologies} onChange={(e) => set("stats_technologies", e.target.value)} placeholder="10" />
               </Field>
             </div>
-          </CardBody>
-        </Card>
-      </form>
-
-      <UnsavedBar dirty={dirty} saving={saving} onDiscard={() => setForm(initial)} formId="about-form" />
+          </EditorSection>
+        </div>
+      </EditorShell>
 
       <JsonAssistant
         open={jsonOpen}
@@ -144,11 +161,11 @@ export default function AboutTab({ profile, loading, saveProfile, saving, projec
         title="Import about content"
         copyText={JSON.stringify(TEMPLATE, null, 2)}
         onApply={(p) => {
-          setForm((f) => ({ ...f, ...Object.fromEntries(Object.entries(p).filter(([k]) => k in f)) }));
+          setDraft((d) => ({ ...d, ...Object.fromEntries(Object.entries(p).filter(([k]) => k in d).map(([k, v]) => [k, v == null ? "" : String(v)])) }));
           setJsonOpen(false);
           toast("Loaded into the form — review, then save.", "info");
         }}
       />
-    </div>
+    </>
   );
 }

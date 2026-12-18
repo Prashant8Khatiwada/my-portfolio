@@ -1,17 +1,26 @@
 import React, { useMemo, useState } from "react";
-import { Braces, MessageSquareQuote, Plus, Quote, Star } from "lucide-react";
+import { Braces, Eye, EyeOff, MessageSquareQuote, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import {
-  Button, Card, Field, Input, Textarea, PageHeader, Sheet, EmptyState, SkeletonGrid, Badge, Avatar,
-  SegmentedControl, Switch, EditBtn, DeleteBtn, FormSection, JsonAssistant, useToast,
+  Avatar, Badge, Button, Field, Input, Textarea, PageHeader, EmptyState, Skeleton, IconAction,
+  SegmentedControl, Switch, SortableList, JsonAssistant, useToast,
 } from "./adminUI";
+import EditorShell, { EditorSection, useDraft, useObjectUrl } from "./EditorShell";
+import ImageField from "./ImageField";
+import { getTestimonialAvatar } from "../../lib/assetFallbacks";
 import { cn } from "../../lib/utils";
 
-const TEMPLATE = { name: "John Doe", role: "Engineering Manager", company: "Acme Corp", content: "Fantastic job!", rating: 5, display_order: 0, active: true };
+const EMPTY = { name: "", role: "", company: "", content: "", rating: 5, active: true, avatar_url: null };
+const TEMPLATE = { name: "John Doe", role: "Engineering Manager", company: "Acme Corp", content: "Fantastic job!", rating: 5, active: true };
+
+const fromRow = (t) => ({
+  name: t.name || "", role: t.role || "", company: t.company || "", content: t.content || "",
+  rating: t.rating || 5, active: t.active !== false, avatar_url: t.avatar_url || null,
+});
 
 function Stars({ value, onChange, size = "sm" }) {
   const [hover, setHover] = useState(0);
   const shown = hover || value;
-  const cls = size === "lg" ? "w-7 h-7" : "w-3.5 h-3.5";
+  const cls = size === "lg" ? "h-7 w-7" : "h-3.5 w-3.5";
   if (!onChange) {
     return (
       <div className="flex gap-0.5" aria-label={`${value} out of 5 stars`}>
@@ -19,174 +28,213 @@ function Stars({ value, onChange, size = "sm" }) {
       </div>
     );
   }
+  const labels = ["", "Poor", "Fair", "Good", "Great", "Excellent"];
   return (
-    <div className="flex gap-1" role="radiogroup" aria-label="Rating" onMouseLeave={() => setHover(0)}>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <button
-          key={n}
-          type="button"
-          role="radio"
-          aria-checked={value === n}
-          aria-label={`${n} star${n > 1 ? "s" : ""}`}
-          onMouseEnter={() => setHover(n)}
-          onClick={() => onChange(n)}
-          className="rounded-md p-0.5 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <Star className={cn(cls, n <= shown ? "fill-brand text-brand" : "text-border")} />
-        </button>
-      ))}
+    <div className="flex items-center gap-3">
+      <div className="flex gap-1" role="radiogroup" aria-label="Rating" onMouseLeave={() => setHover(0)}>
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button
+            key={n}
+            type="button"
+            role="radio"
+            aria-checked={value === n}
+            aria-label={`${n} star${n > 1 ? "s" : ""}`}
+            onMouseEnter={() => setHover(n)}
+            onClick={() => onChange(n)}
+            className="rounded-md p-0.5 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Star className={cn(cls, n <= shown ? "fill-brand text-brand" : "text-border")} />
+          </button>
+        ))}
+      </div>
+      <span className="text-sm text-muted-foreground">{labels[shown]}</span>
     </div>
   );
 }
 
-export default function TestimonialsTab({
-  testimonials, loading, testimonialForm, setTestimonialForm, emptyForm,
-  editingTestimonialId, setEditingTestimonialId, saveSimple, deleteSimple, saving,
-}) {
+export default function TestimonialsTab({ rows, loading, api }) {
   const toast = useToast();
-  const [open, setOpen] = useState(false);
+  const [editor, setEditor] = useState({ open: false, id: null });
+  const { draft, set, setDraft, reset, dirty } = useDraft(EMPTY);
+  const [photoFile, setPhotoFile] = useState(null);
+  const photoUrl = useObjectUrl(photoFile);
+  const [saving, setSaving] = useState(false);
   const [jsonOpen, setJsonOpen] = useState(false);
   const [filter, setFilter] = useState("all");
-  const set = (key, value) => setTestimonialForm((f) => ({ ...f, [key]: value }));
 
-  const reset = () => { setEditingTestimonialId(null); setTestimonialForm(emptyForm); };
-  const openNew = () => { reset(); setOpen(true); };
-  const openEdit = (item) => {
-    setEditingTestimonialId(item.id);
-    setTestimonialForm({ name: item.name || "", role: item.role || "", company: item.company || "", content: item.content || "", rating: item.rating || 5, display_order: item.display_order || 0, active: item.active !== false });
-    setOpen(true);
+  const live = rows.filter((t) => t.active !== false).length;
+  const visible = useMemo(() => {
+    if (filter === "live") return rows.filter((t) => t.active !== false);
+    if (filter === "draft") return rows.filter((t) => t.active === false);
+    return rows;
+  }, [rows, filter]);
+
+  const openEditor = (row, initial) => {
+    setPhotoFile(null);
+    reset(row ? fromRow(row) : EMPTY);
+    if (initial) setDraft(initial);
+    setEditor({ open: true, id: row?.id || null });
   };
-  const close = () => { setOpen(false); reset(); };
+  const closeEditor = () => setEditor((e) => ({ ...e, open: false }));
+  const isDirty = dirty || !!photoFile;
 
   const submit = async (e) => {
     e.preventDefault();
+    if (!draft.name.trim() || !draft.content.trim()) return toast("A name and the quote itself are required.", "warning");
+    setSaving(true);
     try {
-      await saveSimple("testimonials", editingTestimonialId, {
-        name: testimonialForm.name, role: testimonialForm.role, company: testimonialForm.company,
-        content: testimonialForm.content, rating: Number(testimonialForm.rating) || 5,
-        display_order: Number(testimonialForm.display_order) || 0, active: Boolean(testimonialForm.active),
-      }, reset);
-      setOpen(false);
-    } catch { /* toast shown by mutation */ }
+      const payload = {
+        name: draft.name.trim(), role: draft.role.trim(), company: draft.company.trim(),
+        content: draft.content.trim(), rating: Number(draft.rating) || 5, active: draft.active,
+        avatar_url: draft.avatar_url,
+      };
+      if (photoFile) payload.avatar_url = await api.upload(photoFile, "testimonials");
+      if (!editor.id) payload.display_order = rows.reduce((m, r) => Math.max(m, r.display_order ?? 0), -1) + 1;
+      if (await api.save(editor.id, payload)) {
+        toast(editor.id ? "Testimonial updated" : "Testimonial added");
+        closeEditor();
+      }
+    } catch { /* upload error already shown */ } finally {
+      setSaving(false);
+    }
   };
 
-  const live = testimonials.filter((t) => t.active !== false).length;
-  const visible = useMemo(() => {
-    if (filter === "live") return testimonials.filter((t) => t.active !== false);
-    if (filter === "draft") return testimonials.filter((t) => t.active === false);
-    return testimonials;
-  }, [testimonials, filter]);
+  const preview = useMemo(() => {
+    if (!editor.open) return null;
+    const row = {
+      ...draft,
+      id: editor.id || "draft",
+      name: draft.name || "Client Name",
+      content: draft.content || "Their words will appear here.",
+      avatar_url: photoUrl || draft.avatar_url,
+    };
+    const list = editor.id ? rows.map((r) => (r.id === editor.id ? row : r)) : [...rows, row];
+    return { section: "testimonials", data: { testimonials: list.filter((r) => r.id === row.id || r.active !== false) }, itemData: { testimonials: [row] } };
+  }, [editor, draft, photoUrl, rows]);
+
+  const toggleLive = async (row) => {
+    if (await api.save(row.id, { active: row.active === false })) toast(row.active === false ? "Now live on portfolio" : "Moved to drafts");
+  };
 
   return (
     <div>
       <PageHeader
         title="Testimonials"
-        description="What clients and colleagues say about working with you."
+        description="What clients and colleagues say about you. Drag to set the order."
         actions={
           <>
             <Button variant="secondary" icon={Braces} onClick={() => setJsonOpen(true)}>Import JSON</Button>
-            <Button icon={Plus} onClick={openNew}>New testimonial</Button>
+            <Button icon={Plus} onClick={() => openEditor(null)}>New testimonial</Button>
           </>
         }
       >
-        {testimonials.length > 0 && (
+        {rows.length > 0 && (
           <SegmentedControl
             value={filter}
             onChange={setFilter}
             options={[
-              { value: "all", label: "All", count: testimonials.length },
+              { value: "all", label: "All", count: rows.length },
               { value: "live", label: "Live", count: live },
-              { value: "draft", label: "Drafts", count: testimonials.length - live },
+              { value: "draft", label: "Drafts", count: rows.length - live },
             ]}
           />
         )}
       </PageHeader>
 
       {loading ? (
-        <SkeletonGrid count={4} className="grid grid-cols-1 gap-4 md:grid-cols-2" itemClass="h-52" />
-      ) : testimonials.length === 0 ? (
-        <EmptyState icon={MessageSquareQuote} title="No testimonials yet" description="Social proof goes a long way — add a quote from a happy client." action={<Button icon={Plus} onClick={openNew}>New testimonial</Button>} />
+        <div className="space-y-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-24 w-full rounded-xl" />)}</div>
+      ) : rows.length === 0 ? (
+        <EmptyState icon={MessageSquareQuote} title="No testimonials yet" description="Social proof goes a long way — add a quote from a happy client." action={<Button icon={Plus} onClick={() => openEditor(null)}>New testimonial</Button>} />
       ) : visible.length === 0 ? (
         <EmptyState icon={MessageSquareQuote} title="Nothing here" description="No testimonials match this filter." />
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {visible.map((item) => (
-            <Card key={item.id} className={cn("group relative flex flex-col p-5 transition-shadow hover:shadow-pop", item.active === false && "opacity-75")}>
-              <Quote className="absolute right-5 top-5 w-8 h-8 text-muted/80 dark:text-muted" aria-hidden="true" />
-              <div className="flex items-center gap-2">
-                <Stars value={item.rating || 5} />
-                {item.active === false && <Badge>Draft</Badge>}
-              </div>
-              <p className="relative mt-3 flex-1 text-sm leading-relaxed text-foreground/90 line-clamp-4">“{item.content}”</p>
-              <div className="mt-5 flex items-center justify-between gap-3 border-t border-border pt-4">
-                <div className="flex min-w-0 items-center gap-3">
-                  <Avatar name={item.name || "?"} />
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-foreground truncate">{item.name}</p>
-                    <p className="text-xs text-muted-foreground truncate">{item.role}{item.company ? ` · ${item.company}` : ""}</p>
+        <SortableList
+          items={visible}
+          disabled={filter !== "all"}
+          onReorder={api.reorder}
+          renderItem={(item, handle) => {
+            const photo = getTestimonialAvatar(item.name, item.avatar_url);
+            return (
+              <div className={cn("group flex items-center gap-3 rounded-xl border border-border bg-card p-3 shadow-soft transition-colors hover:border-muted-foreground/25", item.active === false && "bg-muted/40")}>
+                {handle}
+                <button type="button" onClick={() => openEditor(item)} className="flex min-w-0 flex-1 items-center gap-4 text-left">
+                  {photo ? (
+                    <img src={photo} alt="" className={cn("h-12 w-12 flex-shrink-0 rounded-full border border-border object-cover", item.active === false && "grayscale")} />
+                  ) : (
+                    <Avatar name={item.name || "?"} size="lg" />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <p className="truncate text-[15px] font-semibold text-foreground">{item.name}</p>
+                      {item.active === false && <Badge>Draft</Badge>}
+                    </div>
+                    <p className="truncate text-xs text-muted-foreground">{[item.role, item.company].filter(Boolean).join(" · ")}</p>
+                    <p className="mt-1 line-clamp-1 text-sm text-foreground/80">“{item.content}”</p>
                   </div>
-                </div>
-                <div className="flex gap-0.5 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-within:opacity-100 transition-opacity">
-                  <EditBtn onClick={() => openEdit(item)} />
-                  <DeleteBtn onClick={() => deleteSimple("testimonials", item.id)} />
+                  <div className="hidden md:block"><Stars value={item.rating || 5} /></div>
+                </button>
+                <div className="flex flex-shrink-0 items-center gap-0.5">
+                  <IconAction icon={item.active === false ? EyeOff : Eye} label={item.active === false ? "Publish" : "Move to drafts"} onClick={() => toggleLive(item)} />
+                  <IconAction icon={Pencil} label="Edit" onClick={() => openEditor(item)} className="hidden sm:inline-flex" />
+                  <IconAction icon={Trash2} label="Delete" tone="danger" onClick={() => api.remove(item.id, item.name)} />
                 </div>
               </div>
-            </Card>
-          ))}
-        </div>
+            );
+          }}
+        />
       )}
 
-      <Sheet
-        open={open}
-        onClose={close}
-        as="form"
+      <EditorShell
+        open={editor.open}
+        title={editor.id ? draft.name || "Testimonial" : "New testimonial"}
+        subtitle={editor.id ? "Editing testimonial" : "Add a quote from a client or colleague"}
+        dirty={isDirty}
+        saving={saving}
+        onClose={closeEditor}
         onSubmit={submit}
-        title={editingTestimonialId ? "Edit testimonial" : "New testimonial"}
-        footer={
-          <>
-            <Button variant="ghost" onClick={close}>Cancel</Button>
-            <Button type="submit" loading={saving}>{editingTestimonialId ? "Save changes" : "Add testimonial"}</Button>
-          </>
-        }
+        saveLabel={editor.id ? "Save changes" : "Add testimonial"}
+        preview={preview}
+        width="max-w-2xl"
       >
-        <div className="space-y-8">
-          <FormSection title="Quote">
-            <Field label="Testimonial" required hint={`${testimonialForm.content.length} characters`}>
-              <Textarea value={testimonialForm.content} onChange={(e) => set("content", e.target.value)} rows={5} placeholder="Working with Prashant was…" required />
+        <div className="space-y-5">
+          <EditorSection title="Their words">
+            <Field label="Quote" required hint={`${draft.content.length} characters · keep it to 2–4 sentences.`}>
+              <Textarea value={draft.content} onChange={(e) => set("content", e.target.value)} rows={5} placeholder="Working with Prashant was…" className="text-[15px]" autoFocus={!editor.id} />
             </Field>
             <Field label="Rating">
-              {() => <Stars value={Number(testimonialForm.rating) || 5} onChange={(n) => set("rating", n)} size="lg" />}
+              {() => <Stars value={Number(draft.rating) || 5} onChange={(n) => set("rating", n)} size="lg" />}
             </Field>
-          </FormSection>
+          </EditorSection>
 
-          <FormSection title="Author">
-            <Field label="Name" required>
-              <Input value={testimonialForm.name} onChange={(e) => set("name", e.target.value)} placeholder="Jane Doe" required />
+          <EditorSection title="Who said it">
+            <ImageField
+              round
+              aspect={1}
+              maxWidth={800}
+              value={draft.avatar_url}
+              file={photoFile}
+              onFileChange={setPhotoFile}
+              onRemove={() => set("avatar_url", null)}
+              fallback={!draft.avatar_url ? getTestimonialAvatar(draft.name, null) : null}
+            />
+            <Field label="Full name" required>
+              <Input value={draft.name} onChange={(e) => set("name", e.target.value)} placeholder="Jane Doe" />
             </Field>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="Role" required>
-                <Input value={testimonialForm.role} onChange={(e) => set("role", e.target.value)} placeholder="CTO" required />
+              <Field label="Role">
+                <Input value={draft.role} onChange={(e) => set("role", e.target.value)} placeholder="CTO" />
               </Field>
               <Field label="Company" optional>
-                <Input value={testimonialForm.company} onChange={(e) => set("company", e.target.value)} placeholder="Acme Inc." />
+                <Input value={draft.company} onChange={(e) => set("company", e.target.value)} placeholder="Acme Inc." />
               </Field>
             </div>
-          </FormSection>
+          </EditorSection>
 
-          <FormSection title="Visibility">
-            <div className="divide-y divide-border rounded-xl border border-border">
-              <Switch className="p-4" checked={!!testimonialForm.active} onChange={(v) => set("active", v)} label="Show on portfolio" description="Turn off to keep it as a draft." />
-              <div className="flex items-center justify-between gap-4 p-4">
-                <div>
-                  <p className="text-sm font-medium text-foreground">Display order</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Lower numbers appear first.</p>
-                </div>
-                <Input type="number" aria-label="Display order" className="w-24 text-right" value={testimonialForm.display_order} onChange={(e) => set("display_order", e.target.value)} />
-              </div>
-            </div>
-          </FormSection>
+          <EditorSection title="Visibility">
+            <Switch checked={draft.active} onChange={(v) => set("active", v)} label="Show on portfolio" description="Turn off to keep it as a draft." />
+          </EditorSection>
         </div>
-      </Sheet>
+      </EditorShell>
 
       <JsonAssistant
         open={jsonOpen}
@@ -194,11 +242,9 @@ export default function TestimonialsTab({
         title="Import testimonial"
         copyText={JSON.stringify(TEMPLATE, null, 2)}
         onApply={(p) => {
-          reset();
-          setTestimonialForm({ name: p.name || "", role: p.role || "", company: p.company || "", content: p.content || "", rating: p.rating !== undefined ? Number(p.rating) : 5, display_order: p.display_order !== undefined ? Number(p.display_order) : 0, active: p.active !== undefined ? Boolean(p.active) : true });
           setJsonOpen(false);
-          setOpen(true);
-          toast("Loaded — review, then save.", "info");
+          openEditor(null, { ...EMPTY, name: p.name || "", role: p.role || "", company: p.company || "", content: p.content || "", rating: p.rating !== undefined ? Number(p.rating) : 5, active: p.active !== undefined ? Boolean(p.active) : true });
+          toast("Draft ready — review it, then save.", "info");
         }}
       />
     </div>
