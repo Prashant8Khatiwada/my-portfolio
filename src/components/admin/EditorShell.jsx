@@ -289,25 +289,3 @@ export function useJustSaved() {
   }, []);
   return [justSaved, flash];
 }
-
-/**
- * The public site swaps some older wording for rewritten text (src/lib/copy.js). When that
- * happens to a field, say so, and offer to adopt the site's wording so edits show again.
- */
-export function WordingNotice({ value, shown, onUse, children }) {
-  if (!value || !shown || shown === value) return null;
-  return (
-    <div className="flex items-start gap-3 rounded-lg border border-warning/30 bg-warning/[0.07] px-3.5 py-3 text-xs leading-relaxed">
-      <span className="mt-1 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-warning" aria-hidden="true" />
-      <div className="min-w-0 flex-1 text-foreground/80">
-        {children || "Your site currently shows different wording here:"}
-        <span className="mt-1 block font-medium text-foreground">“{shown}”</span>
-      </div>
-      {onUse && (
-        <button type="button" onClick={() => onUse(shown)} className="flex-shrink-0 rounded-md px-2 py-1 font-medium text-primary hover:bg-accent">
-          Use this
-        </button>
-      )}
-    </div>
-  );
-}

@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
@@ -124,6 +125,7 @@ function AdminApp() {
 
   const unreadCount = messages.filter((m) => !m.read).length;
 
+  const queryClient = useQueryClient();
   const reportError = useCallback((err) => toast(err?.message || "Something went wrong.", "error"), [toast]);
   const table = CONTENT_TABLES.includes(tab) ? tab : "services";
 
@@ -166,6 +168,20 @@ function AdminApp() {
         return false; // already reported by the mutation
       }
     },
+    /** Quick toggles from a list: the row changes at once, and goes back if the save fails. */
+    async patch(id, patch) {
+      const key = [table];
+      const previous = queryClient.getQueryData(key);
+      queryClient.setQueryData(key, (list) => list?.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+      try {
+        await (table === "projects" ? saveProjectMutation : saveSimpleMutation).mutateAsync({ id, payload: patch });
+        return true;
+      } catch (err) {
+        queryClient.setQueryData(key, previous);
+        if (isMissingActiveColumn(err)) toast("Couldn't change visibility: the database needs a one-time update first.", "error");
+        return false;
+      }
+    },
     async remove(id, name) {
       const ok = await confirm({
         title: `Delete ${name ? `“${name}”` : "this item"}?`,
@@ -189,7 +205,7 @@ function AdminApp() {
       }
     },
     saving: saveProjectMutation.isPending || saveSimpleMutation.isPending,
-  }), [table, saveProjectMutation, saveSimpleMutation, deleteProjectMutation, deleteSimpleMutation, reorderMutation, uploadImage, confirm, toast]);
+  }), [table, queryClient, saveProjectMutation, saveSimpleMutation, deleteProjectMutation, deleteSimpleMutation, reorderMutation, uploadImage, confirm, toast]);
 
   const saveProfile = useCallback(async (payload) => {
     try {

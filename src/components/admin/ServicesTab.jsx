@@ -8,7 +8,7 @@ import {
   Button, Field, Input, Textarea, PageHeader, EmptyState, Skeleton, IconAction,
   SortableList, JsonAssistant, useToast,
 } from "./adminUI";
-import EditorShell, { EditorSection, WordingNotice, useDraft } from "./EditorShell";
+import EditorShell, { EditorSection, useDraft } from "./EditorShell";
 import { reword } from "../../lib/copy";
 import { cn } from "../../lib/utils";
 
@@ -29,7 +29,7 @@ export default function ServicesTab({ rows, loading, api }) {
   const [moreOpen, setMoreOpen] = useState(false);
 
   const openEditor = (row, initial) => {
-    reset(row ? { title: row.title || "", description: row.description || "", icon: row.icon || "Code" } : EMPTY);
+    reset(row ? { title: row.title || "", description: reword(row.description) || "", icon: row.icon || "Code" } : EMPTY);
     if (initial) setDraft(initial);
     setMoreOpen(false);
     setEditor({ open: true, id: row?.id || null });
@@ -88,7 +88,7 @@ export default function ServicesTab({ rows, loading, api }) {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-[15px] font-semibold text-foreground">{item.title}</p>
-                    <p className="mt-0.5 line-clamp-1 text-sm text-muted-foreground">{item.description}</p>
+                    <p className="mt-0.5 line-clamp-1 text-sm text-muted-foreground">{reword(item.description)}</p>
                   </div>
                 </button>
                 <div className="flex flex-shrink-0 items-center gap-0.5">
@@ -119,14 +119,7 @@ export default function ServicesTab({ rows, loading, api }) {
               <Input value={draft.title} onChange={(e) => set("title", e.target.value)} placeholder="Web Development" className="h-11 text-base font-medium" required autoFocus={!editor.id} />
             </Field>
             <Field label="Description" hint={<span className={cn(descLen > 260 && "text-warning")}>{descLen} characters · around 120–220 reads best on the card.</span>}>
-              {(id) => (
-                <div className="space-y-2">
-                  <Textarea id={id} value={draft.description} onChange={(e) => set("description", e.target.value)} rows={5} placeholder="What's included, who it's for, and the result they get…" />
-                  <WordingNotice value={draft.description} shown={reword(draft.description)} onUse={(v) => set("description", v)}>
-                    This is older text, so your site shows a rewritten version instead:
-                  </WordingNotice>
-                </div>
-              )}
+              <Textarea value={draft.description} onChange={(e) => set("description", e.target.value)} rows={5} placeholder="What's included, who it's for, and the result they get…" />
             </Field>
           </EditorSection>
 

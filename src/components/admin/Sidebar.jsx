@@ -32,7 +32,7 @@ export const NAV_GROUPS = [
   },
   {
     label: "Tools",
-    items: [{ key: "cv", label: "CV Generator", icon: PiReadCvLogoDuotone, description: "Export a tailored resume" }],
+    items: [{ key: "cv", label: "CV & letters", icon: PiReadCvLogoDuotone, description: "Tailor your CV and cover letter to a job" }],
   },
 ];
 

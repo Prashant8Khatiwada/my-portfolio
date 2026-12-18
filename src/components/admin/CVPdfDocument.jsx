@@ -228,3 +228,39 @@ export default function CVPdfDocument({ cv, sections = {} }) {
     </Document>
   );
 }
+
+const letterStyles = StyleSheet.create({
+  page: { fontFamily: FAMILY, fontSize: 10.5, lineHeight: 1.5, color: INK, paddingVertical: 54, paddingHorizontal: 60 },
+  meta: { fontSize: 9.5, color: GRAY, lineHeight: LH },
+  rule: { borderBottomWidth: 0.75, borderBottomColor: NAVY, marginTop: 10, marginBottom: 22 },
+  subject: { fontWeight: 700, marginBottom: 14 },
+  para: { marginBottom: 10 },
+});
+
+/** One-page cover letter that matches the CV's header. */
+export function CoverLetterPdfDocument({ cv, letter, job = {} }) {
+  const today = new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+  return (
+    <Document title={`${cv.name} cover letter${job.company ? ` for ${job.company}` : ""}`} author={cv.name}>
+      <Page size="LETTER" style={letterStyles.page}>
+        <Text style={s.name}>{cv.name}</Text>
+        <Text style={letterStyles.meta}>{cv.contact.join("  |  ")}</Text>
+        <Text style={letterStyles.meta}>
+          {joinWith(cv.links, "  |  ", (l, i) => (
+            <Link key={i} src={l.url} style={s.link}>{l.label}</Link>
+          ))}
+        </Text>
+        <View style={letterStyles.rule} />
+        <Text style={{ marginBottom: 14 }}>{today}</Text>
+        {job.company ? <Text style={{ marginBottom: 14 }}>{job.company}</Text> : null}
+        {letter.subject ? <Text style={letterStyles.subject}>{letter.subject}</Text> : null}
+        <Text style={letterStyles.para}>{letter.greeting}</Text>
+        {(letter.paragraphs || []).map((p, i) => (
+          <Text key={i} style={letterStyles.para}>{p}</Text>
+        ))}
+        <Text style={{ marginTop: 6 }}>{letter.closing}</Text>
+        <Text style={{ fontWeight: 700, marginTop: 4 }}>{cv.name}</Text>
+      </Page>
+    </Document>
+  );
+}

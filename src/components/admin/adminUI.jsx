@@ -8,7 +8,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, Reorder, motion, useDragControls } from "framer-motion";
 import {
   AlertTriangle, Check, CheckCircle2, ClipboardCopy, Info, Loader2, Moon, Pencil, Plus,
-  Search, Sun, Trash2, X, XCircle, Braces, GripVertical,
+  Search, Sun, Trash2, X, XCircle, Braces, GripVertical, EyeOff,
 } from "lucide-react";
 import { cn } from "../../lib/utils";
 import { useTheme } from "../../hooks/useTheme";
@@ -992,5 +992,26 @@ export function Kbd({ children, className }) {
     <kbd className={cn("inline-flex h-5 min-w-[20px] items-center justify-center rounded border border-border bg-muted px-1 text-[10px] font-medium text-muted-foreground", className)}>
       {children}
     </kbd>
+  );
+}
+
+/** Says what the state is, not just an icon: an eye on its own reads as "view". */
+export function VisibilityPill({ hidden, onClick, liveLabel = "Live", hiddenLabel = "Hidden", liveTitle = "Live on your portfolio. Click to hide it.", hiddenTitle = "Hidden from your portfolio. Click to show it." }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={hidden ? hiddenTitle : liveTitle}
+      aria-label={hidden ? hiddenTitle : liveTitle}
+      className={cn(
+        "mx-1 inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors",
+        hidden
+          ? "border-border bg-muted text-muted-foreground hover:text-foreground"
+          : "border-success/30 bg-success/10 text-success hover:bg-success/15",
+      )}
+    >
+      {hidden ? <EyeOff className="h-3.5 w-3.5" /> : <span className="h-1.5 w-1.5 rounded-full bg-success" />}
+      {hidden ? hiddenLabel : liveLabel}
+    </button>
   );
 }

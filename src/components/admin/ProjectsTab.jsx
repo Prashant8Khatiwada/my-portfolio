@@ -1,14 +1,16 @@
 import React, { useMemo, useState } from "react";
-import { Braces, ExternalLink, Eye, EyeOff, FolderKanban, Github, MoreVertical, Pencil, Plus, Star, Trash2 } from "lucide-react";
+import { Braces, Copy, ExternalLink, Eye, EyeOff, FolderKanban, Github, MoreVertical, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import {
   Button, Field, Input, PageHeader, SearchInput, SegmentedControl, Switch, Badge,
-  EmptyState, Skeleton, IconAction, BulletEditor, TagInput, SortableList, JsonAssistant, Popover, MenuItem, useToast,
+  EmptyState, Skeleton, IconAction, BulletEditor, TagInput, SortableList, JsonAssistant, Popover, MenuItem, Modal, VisibilityPill, useToast,
 } from "./adminUI";
 import EditorShell, { EditorSection, useDraft, useObjectUrl } from "./EditorShell";
 import ImageField from "./ImageField";
 import { getProjectImage } from "../../lib/assetFallbacks";
 import { featureCopy, isShown, points, projectLine } from "../../lib/copy";
 import { cn } from "../../lib/utils";
+
+const VISIBILITY_SQL = "alter table projects add column if not exists active boolean not null default true;";
 
 const EMPTY = { title: "", description: "", tags: [], live_url: "", github_url: "", featured: false, active: true, image_url: null };
 
@@ -161,8 +163,17 @@ export default function ProjectsTab({ rows, loading, api }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor, draft, imageUrl, rows]);
 
+  // Hiding needs the `active` column (scripts/sql/phase13_project_visibility.sql). Rows come back
+  // from `select *`, so a missing key means the column isn't there yet.
+  const canHide = rows.length === 0 || rows.some((r) => "active" in r);
+  const [setupOpen, setSetupOpen] = useState(false);
   const quickToggle = async (row, patch, message) => {
-    if (await api.save(row.id, patch)) toast(message);
+    if (await api.patch(row.id, patch)) toast(message);
+  };
+  const toggleVisible = (row) => {
+    if (!canHide) return setSetupOpen(true);
+    const show = row.active === false;
+    quickToggle(row, { active: show }, show ? `“${row.title}” is live on your portfolio` : `“${row.title}” is hidden from your portfolio`);
   };
 
   return (
@@ -248,7 +259,7 @@ export default function ProjectsTab({ rows, loading, api }) {
                   <MenuItem icon={Star} onClick={() => quickToggle(project, { featured: !project.featured }, project.featured ? "Removed from featured" : "Marked as featured")}>
                     {project.featured ? "Unfeature" : "Feature"}
                   </MenuItem>
-                  <MenuItem icon={project.active === false ? Eye : EyeOff} onClick={() => quickToggle(project, { active: project.active === false }, project.active === false ? "Now visible on portfolio" : "Hidden from portfolio")}>
+                  <MenuItem icon={project.active === false ? Eye : EyeOff} onClick={() => toggleVisible(project)}>
                     {project.active === false ? "Show on portfolio" : "Hide from portfolio"}
                   </MenuItem>
                   <MenuItem icon={Trash2} tone="danger" onClick={() => api.remove(project.id, project.title)}>Delete</MenuItem>
@@ -260,11 +271,7 @@ export default function ProjectsTab({ rows, loading, api }) {
                     onClick={() => quickToggle(project, { featured: !project.featured }, project.featured ? "Removed from featured" : "Marked as featured")}
                     className={project.featured ? "text-warning hover:text-warning [&_svg]:fill-current" : ""}
                   />
-                  <IconAction
-                    icon={project.active === false ? EyeOff : Eye}
-                    label={project.active === false ? "Show on portfolio" : "Hide from portfolio"}
-                    onClick={() => quickToggle(project, { active: project.active === false }, project.active === false ? "Now visible on portfolio" : "Hidden from portfolio")}
-                  />
+                  <VisibilityPill hidden={project.active === false} onClick={() => toggleVisible(project)} />
                   <IconAction icon={Pencil} label="Edit" onClick={() => openEditor(project)} />
                   <IconAction icon={Trash2} label="Delete" tone="danger" onClick={() => api.remove(project.id, project.title)} />
                 </div>
@@ -329,12 +336,43 @@ export default function ProjectsTab({ rows, loading, api }) {
 
           <EditorSection title="Visibility">
             <div className="-my-1 divide-y divide-border">
-              <Switch className="py-3" checked={draft.active} onChange={(v) => set("active", v)} label="Show on portfolio" description="Turn off to keep it here as a draft." />
+              {canHide ? (
+                <Switch className="py-3" checked={draft.active} onChange={(v) => set("active", v)} label="Show on portfolio" description="Turn off to keep it here as a draft." />
+              ) : (
+                <div className="flex items-start justify-between gap-4 py-3">
+                  <div>
+                    <p className="text-sm font-medium text-foreground">Show on portfolio</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">Hiding projects needs a one-time database update.</p>
+                  </div>
+                  <Button variant="secondary" size="sm" onClick={() => setSetupOpen(true)}>Set up</Button>
+                </div>
+              )}
               <Switch className="py-3" checked={draft.featured} onChange={(v) => set("featured", v)} label="Featured" description="Marks it as a key project. The CV generator uses this." />
             </div>
           </EditorSection>
         </div>
       </EditorShell>
+
+      <Modal
+        open={setupOpen}
+        onClose={() => setSetupOpen(false)}
+        icon={EyeOff}
+        title="Turn on hiding projects"
+        description="Your database has no place to store whether a project is hidden yet, so nothing was changed. Run this once and the toggle starts working."
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setSetupOpen(false)}>Close</Button>
+            <Button icon={Copy} onClick={() => navigator.clipboard.writeText(VISIBILITY_SQL).then(() => toast("SQL copied"))}>Copy SQL</Button>
+          </>
+        }
+      >
+        <ol className="mb-3 list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+          <li>Open your Supabase project → <span className="font-medium text-foreground">SQL Editor</span>.</li>
+          <li>Paste this and press <span className="font-medium text-foreground">Run</span>.</li>
+          <li>Come back and reload this page.</li>
+        </ol>
+        <pre className="whitespace-pre-wrap break-words rounded-lg border border-border bg-muted/60 p-3 text-xs leading-relaxed text-foreground">{VISIBILITY_SQL}</pre>
+      </Modal>
 
       <JsonAssistant
         open={jsonOpen}

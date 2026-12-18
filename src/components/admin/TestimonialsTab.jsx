@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from "react";
-import { Braces, Eye, EyeOff, MessageSquareQuote, Pencil, Plus, Star, Trash2 } from "lucide-react";
+import { Braces, MessageSquareQuote, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import {
   Avatar, Badge, Button, Field, Input, Textarea, PageHeader, EmptyState, Skeleton, IconAction,
-  SegmentedControl, Switch, SortableList, JsonAssistant, useToast,
+  SegmentedControl, Switch, SortableList, JsonAssistant, VisibilityPill, useToast,
 } from "./adminUI";
 import EditorShell, { EditorSection, useDraft, useObjectUrl } from "./EditorShell";
 import ImageField from "./ImageField";
@@ -113,7 +113,7 @@ export default function TestimonialsTab({ rows, loading, api }) {
   }, [editor, draft, photoUrl, rows]);
 
   const toggleLive = async (row) => {
-    if (await api.save(row.id, { active: row.active === false })) toast(row.active === false ? "Now live on portfolio" : "Moved to drafts");
+    if (await api.patch(row.id, { active: row.active === false })) toast(row.active === false ? "Now live on portfolio" : "Moved to drafts");
   };
 
   return (
@@ -174,7 +174,7 @@ export default function TestimonialsTab({ rows, loading, api }) {
                   <div className="hidden md:block"><Stars value={item.rating || 5} /></div>
                 </button>
                 <div className="flex flex-shrink-0 items-center gap-0.5">
-                  <IconAction icon={item.active === false ? EyeOff : Eye} label={item.active === false ? "Publish" : "Move to drafts"} onClick={() => toggleLive(item)} />
+                  <VisibilityPill hidden={item.active === false} hiddenLabel="Draft" onClick={() => toggleLive(item)} hiddenTitle="Draft, not on your portfolio. Click to publish." liveTitle="Live on your portfolio. Click to move to drafts." />
                   <IconAction icon={Pencil} label="Edit" onClick={() => openEditor(item)} className="hidden sm:inline-flex" />
                   <IconAction icon={Trash2} label="Delete" tone="danger" onClick={() => api.remove(item.id, item.name)} />
                 </div>
