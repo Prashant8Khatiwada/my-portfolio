@@ -1,8 +1,10 @@
 import React, { useRef } from "react";
-import ME from "../../assets/about-me.webp";
-import ME_SMALL from "../../assets/about-me-560.webp";
 import { aboutHeadline, reword } from "../../lib/copy";
 import useScrub, { between } from "../../hooks/useScrub";
+
+// Served from public/ under fixed, named addresses, so image search keeps the same URL across builds.
+const ME = `${process.env.PUBLIC_URL}/images/prashant-khatiwada-about.webp`;
+const ME_SMALL = `${process.env.PUBLIC_URL}/images/prashant-khatiwada-about-560.webp`;
 
 const FALLBACK = "I build the whole product, from the database schema to the last pixel that moves.";
 
@@ -49,7 +51,7 @@ export default function About({ profile }) {
             srcSet={`${ME_SMALL} 560w, ${ME} 932w`}
             sizes="(min-width: 1024px) 66vh, 39vh"
             loading="lazy"
-            alt="Prashant Khatiwada looking off to the left"
+            alt="Prashant Khatiwada, full stack and frontend developer, looking off to the left"
             width="932"
             height="1200"
             className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[50svh] lg:h-[84svh] w-auto max-w-none"

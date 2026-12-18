@@ -1,7 +1,7 @@
 /**
  * Runs after the build. Writes the home page as finished HTML, so search engines, link previews and
  * AI crawlers that don't run JavaScript can read it, and so it shows before the JavaScript arrives.
- * Also writes the sitemap and an unindexed page for /admin.
+ * Also writes the sitemap (with the portraits), a 404 page, and an unindexed page for /admin.
  */
 const fs = require("fs");
 const path = require("path");
@@ -73,10 +73,52 @@ async function main() {
     fs.writeFileSync(path.join(build, dir, "index.html"), admin);
   });
 
+  // Served with status 404 by netlify.toml for any address with no file.
+  fs.writeFileSync(
+    path.join(build, "404.html"),
+    `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Page not found | Prashant Khatiwada</title>
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png">
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #FFB11B; color: #111; font: 600 1.25rem/1.4 system-ui, sans-serif; text-align: center; }
+    a { color: inherit; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Page not found</h1>
+    <p><a href="/">Go to Prashant Khatiwada's portfolio</a></p>
+  </main>
+</body>
+</html>
+`,
+  );
+
+  // The portraits are listed so image search ties them to this page.
   const today = new Date().toISOString().slice(0, 10);
+  const images = [
+    ["/images/prashant-khatiwada.webp", "Prashant Khatiwada, software engineer in Kathmandu, Nepal"],
+    ["/images/prashant-khatiwada-about.webp", "Prashant Khatiwada, full stack and frontend developer"],
+    ["/prashant-khatiwada-portfolio.jpg", "Prashant Khatiwada, portfolio"],
+  ]
+    .map(([loc, title]) => `    <image:image><image:loc>${SITE}${loc}</image:loc><image:title>${title}</image:title></image:image>`)
+    .join("\n");
   fs.writeFileSync(
     path.join(build, "sitemap.xml"),
-    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${SITE}/</loc><lastmod>${today}</lastmod></url>\n</urlset>\n`,
+    `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>${SITE}/</loc>
+    <lastmod>${today}</lastmod>
+${images}
+  </url>
+</urlset>
+`,
   );
 
   const content = await readContent();

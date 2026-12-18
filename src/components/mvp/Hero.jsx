@@ -1,10 +1,12 @@
 import React, { useRef } from "react";
-import ME from "../../assets/hero-me.webp";
-import ME_SMALL from "../../assets/hero-me-880.webp";
 import { reword, rewordTitle } from "../../lib/copy";
 import useScrub, { between, prefersStill } from "../../hooks/useScrub";
 import ElasticText from "./ElasticText";
 import HeroSky from "./HeroSky";
+
+// Served from public/ under fixed, named addresses, so image search keeps the same URL across builds.
+const ME = `${process.env.PUBLIC_URL}/images/prashant-khatiwada.webp`;
+const ME_SMALL = `${process.env.PUBLIC_URL}/images/prashant-khatiwada-880.webp`;
 
 const NAME = [..."PRASHANT"];
 const DIVE = 0.9; // how many screens of scrolling the dive into the jacket lasts
@@ -95,7 +97,7 @@ export default function Hero({ profile }) {
             src={ME}
             srcSet={`${ME_SMALL} 880w, ${ME} 1200w`}
             sizes="(min-width: 1024px) 78vh, (min-width: 768px) 620px, 100vw"
-            alt={`${name}, in sunglasses and a navy bomber jacket`}
+            alt={`${name}, software engineer in Kathmandu, Nepal, in sunglasses and a navy bomber jacket`}
             width="1200"
             height="1200"
             fetchpriority="high"

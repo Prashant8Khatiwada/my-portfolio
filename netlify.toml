@@ -3,7 +3,44 @@
   publish = "build"
   environment = { NODE_VERSION = "22" }
 
+# One address for everything: https://khatiwadaprashant.com.np. Each of these hosts must also be
+# added to this site under Domain management, or Netlify never receives its requests.
+[[redirects]]
+  from = "https://www.khatiwadaprashant.com.np/*"
+  to = "https://khatiwadaprashant.com.np/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://prashantkhatiwada.com.np/*"
+  to = "https://khatiwadaprashant.com.np/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "https://www.prashantkhatiwada.com.np/*"
+  to = "https://khatiwadaprashant.com.np/:splat"
+  status = 301
+  force = true
+
+# The admin is a client-side app; /admin and /admin/login have prerendered files of their own.
+[[redirects]]
+  from = "/admin/*"
+  to = "/admin/index.html"
+  status = 200
+
+# Anything else that has no file is a real 404, not a copy of the home page (a soft 404).
 [[redirects]]
   from = "/*"
-  to = "/index.html"
-  status = 200
+  to = "/404.html"
+  status = 404
+
+[[headers]]
+  for = "/admin/*"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/images/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
