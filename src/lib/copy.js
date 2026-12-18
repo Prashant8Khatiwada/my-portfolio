@@ -126,3 +126,12 @@ export const points = (project) => (project.description || "").split("\n").filte
 
 export const projectLine = (project) =>
   PROJECT_LINES[project.title.trim().toLowerCase()] || points(project)[0] || "";
+
+// The About section's two big lines. Stored in about_title / about_subtitle, which used to hold
+// a plain "About Me" heading; those old values fall back to the lines the design was made with.
+const LEGACY_ABOUT = ["about me", "get to know me"];
+const ABOUT_LINES = ["Intern in 2022.", "Senior by 2025."];
+export function aboutHeadline(profile) {
+  const pick = (v, i) => (v && !LEGACY_ABOUT.includes(v.trim().toLowerCase()) ? v.trim() : ABOUT_LINES[i]);
+  return [pick(profile?.about_title, 0), pick(profile?.about_subtitle, 1)];
+}

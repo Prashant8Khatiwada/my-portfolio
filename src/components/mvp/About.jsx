@@ -1,7 +1,7 @@
 import React, { useRef } from "react";
 import ME from "../../assets/about-me.webp";
 import ME_SMALL from "../../assets/about-me-560.webp";
-import { reword } from "../../lib/copy";
+import { aboutHeadline, reword } from "../../lib/copy";
 import useScrub, { between } from "../../hooks/useScrub";
 
 const FALLBACK = "I build the whole product, from the database schema to the last pixel that moves.";
@@ -12,6 +12,7 @@ export default function About({ profile }) {
   const bottom = useRef(null);
   const photo = useRef(null);
   const bio = useRef(null);
+  const [lineTop, lineBottom] = aboutHeadline(profile);
   const paragraphs = [reword(profile?.about_description_1) || FALLBACK, reword(profile?.about_description_2)].filter(Boolean);
 
   useScrub(wrap, (p) => {
@@ -35,12 +36,12 @@ export default function About({ profile }) {
 
   return (
     <section id="about" aria-labelledby="about-title" className="relative z-10">
-      <h2 id="about-title" className="sr-only">About me: intern in 2022, senior by 2025</h2>
+      <h2 id="about-title" className="sr-only">About me: {lineTop} {lineBottom}</h2>
       <div ref={wrap} data-tone="ground" className="swell relative h-[330svh] bg-ground text-ink">
         <div className="sticky top-0 h-[100dvh] overflow-hidden">
           <div aria-hidden="true" className="display whitespace-nowrap text-[min(21vw,30svh)] lg:text-[min(17vw,34svh)] leading-[0.86] pt-[12svh]">
-            <p ref={top} className="w-max">Intern in 2022.</p>
-            <p ref={bottom} className="w-max">Senior by 2025.</p>
+            <p ref={top} className="w-max">{lineTop}</p>
+            <p ref={bottom} className="w-max">{lineBottom}</p>
           </div>
           <img
             ref={photo}

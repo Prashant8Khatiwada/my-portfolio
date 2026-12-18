@@ -63,6 +63,22 @@ function useDebounced(value, ms) {
   return v;
 }
 
+/** A titled group inside a tab: no card of its own. */
+function TabSection({ title, description, icon: Icon, children }) {
+  return (
+    <section className="space-y-4">
+      <div className="flex items-center gap-2.5">
+        {Icon && <Icon className="h-4 w-4 text-muted-foreground" />}
+        <div>
+          <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+          {description && <p className="text-xs text-muted-foreground">{description}</p>}
+        </div>
+      </div>
+      {children}
+    </section>
+  );
+}
+
 function Panel({ title, description, icon: Icon, children, collapsible = false, defaultOpen = true, actions }) {
   const [open, setOpen] = useState(defaultOpen);
   const head = (
@@ -151,6 +167,9 @@ export default function CVTab({ profile, skills = [], timeline = [], projects = 
   const [result, setResult] = useState(null); // { cv, cover_letter, analysis, model, usage }
   const [history, setHistory] = useState(loadHistory);
   const abortRef = useRef(null);
+  const [panel, setPanel] = useState("job");
+  const [resultView, setResultView] = useState("match");
+  const [settingsView, setSettingsView] = useState("model");
 
   useEffect(() => {
     loadCvFonts().then(() => setFontState("ready"), () => setFontState("error"));
@@ -211,6 +230,8 @@ export default function CVTab({ profile, skills = [], timeline = [], projects = 
       const next = { ...done.result, model: done.model, usage: done.usage };
       setResult(next);
       setView(next.cv ? "cv" : "letter");
+      setPanel("results");
+      setResultView("match");
       const entry = { id: Date.now(), at: new Date().toISOString(), job, task, role, result: next };
       setHistory((h) => {
         const list = [entry, ...h];
@@ -235,6 +256,8 @@ export default function CVTab({ profile, skills = [], timeline = [], projects = 
     setResult(entry.result);
     setView(entry.result.cv ? "cv" : "letter");
     setMode("tailor");
+    setPanel("results");
+    setResultView("match");
   };
 
   const removeHistory = (id) => setHistory((h) => {
@@ -295,10 +318,75 @@ export default function CVTab({ profile, skills = [], timeline = [], projects = 
 
       <div className="flex flex-col gap-6 lg:h-[calc(100vh-250px)] lg:min-h-[640px] lg:flex-row">
         {/* ------------------------------ controls ------------------------------ */}
+        {mode === "standard" ? (
         <div className="admin-scroll flex-shrink-0 space-y-4 lg:h-full lg:w-[400px] lg:overflow-y-auto lg:pr-1 xl:w-[440px]">
-          {mode === "tailor" && (
-            <>
-              <Panel title="The job" description="Paste everything: responsibilities, requirements, about the company." icon={FileText}>
+          <Panel title={mode === "tailor" ? "Starting point" : "Target role"} description={mode === "tailor" ? "The CV Claude tailors from. Your portfolio projects and skills are included too." : undefined} icon={FileText} collapsible={mode === "tailor"} defaultOpen={mode !== "tailor"}>
+            <div className="grid grid-cols-2 gap-2">
+              {ROLES.map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setRole(key)}
+                  aria-pressed={role === key}
+                  className={cn(
+                    "rounded-lg border px-2 py-2 text-xs font-medium transition-colors",
+                    role === key ? "border-primary bg-accent text-accent-foreground ring-2 ring-primary/15" : "border-border text-muted-foreground hover:bg-muted hover:text-foreground",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {mode === "standard" && (
+              <>
+                <Field label="Title override" optional><Input placeholder={base.title} value={titleOverride} onChange={(e) => setTitleOverride(e.target.value)} /></Field>
+                <Field label="Profile override" optional hint="Leave empty to use the role's profile.">
+                  <Textarea rows={5} value={profileOverride} onChange={(e) => setProfileOverride(e.target.value)} />
+                </Field>
+              </>
+            )}
+          </Panel>
+
+          <Panel title="Sections" icon={Settings2} collapsible defaultOpen={false}>
+            <div className="-my-1 divide-y divide-border">
+              {SECTIONS.map(([key, label]) => (
+                <Switch key={key} className="py-2.5" label={label} checked={sections[key] !== false} onChange={(v) => setSections((s) => ({ ...s, [key]: v }))} />
+              ))}
+            </div>
+          </Panel>
+        </div>
+        ) : (
+        <Card className="flex flex-shrink-0 flex-col overflow-hidden lg:h-full lg:w-[500px] xl:w-[580px]">
+          <div role="tablist" aria-label="Tailoring" className="flex gap-1 border-b border-border px-2 pt-2">
+            {[
+              ["job", "Job", FileText],
+              ["results", "Results", Check, !result],
+              ["settings", "AI settings", Settings2],
+              ["history", "History", History],
+            ].map(([key, label, Icon, disabled]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={panel === key}
+                disabled={disabled}
+                onClick={() => setPanel(key)}
+                className={cn(
+                  "relative flex items-center gap-1.5 rounded-t-lg px-3 py-2.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+                  panel === key ? "text-foreground after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:bg-primary" : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <Icon className="h-4 w-4" />
+                {label}
+                {key === "results" && analysis && <span className="rounded-full bg-success/15 px-1.5 text-[11px] tabular-nums text-success">{analysis.match_score}</span>}
+                {key === "history" && history.length > 0 && <span className="rounded-full bg-muted px-1.5 text-[11px] tabular-nums">{history.length}</span>}
+              </button>
+            ))}
+          </div>
+
+          <div className="admin-scroll min-h-0 flex-1 space-y-5 overflow-y-auto p-4 sm:p-5">
+            {panel === "job" && (
+              <>
                 <div className="grid grid-cols-2 gap-3">
                   <Field label="Company"><Input value={job.company} onChange={(e) => setJob((j) => ({ ...j, company: e.target.value }))} placeholder="Acme Inc." /></Field>
                   <Field label="Role"><Input value={job.role} onChange={(e) => setJob((j) => ({ ...j, role: e.target.value }))} placeholder="Senior Frontend Engineer" /></Field>
@@ -314,31 +402,44 @@ export default function CVTab({ profile, skills = [], timeline = [], projects = 
                     options={[{ value: "both", label: "CV + letter" }, { value: "cv", label: "CV only" }, { value: "letter", label: "Letter only" }]}
                   />
                 </Field>
-                {running ? (
-                  <div className="rounded-xl border border-primary/25 bg-accent/60 p-3.5">
-                    <div className="flex items-center gap-3">
-                      <Loader2 className="h-4 w-4 animate-spin text-primary" />
-                      <div className="min-w-0 flex-1 text-sm">
-                        <p className="font-medium text-foreground">{PROGRESS_TEXT[running.phase] || "Working…"}</p>
-                        <p className="text-xs text-muted-foreground tabular-nums">
-                          {running.chars > 0 ? `${Math.round(running.chars / 5)} words so far · ` : ""}{elapsed}s · usually 30–90s
-                        </p>
-                      </div>
-                      <Button size="sm" variant="secondary" icon={Square} onClick={stop}>Stop</Button>
-                    </div>
-                  </div>
-                ) : (
-                  <Button size="lg" icon={Sparkles} className="w-full" onClick={generate}>
-                    {result ? "Tailor again" : task === "letter" ? "Write cover letter" : "Tailor with Claude"}
-                  </Button>
-                )}
-                <p className="text-center text-[11px] text-muted-foreground">
-                  {MODELS.find((m) => m.value === settings.model)?.label} · {EFFORTS.find((e) => e.value === settings.effort)?.label} effort · starts from “{ROLES.find(([k]) => k === role)?.[1]}”
-                </p>
-              </Panel>
+                <Field label="Start from" hint="Claude also sees all your portfolio projects and skills.">
+                  {() => (
+<div className="grid grid-cols-2 gap-2">
+              {ROLES.map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setRole(key)}
+                  aria-pressed={role === key}
+                  className={cn(
+                    "rounded-lg border px-2 py-2 text-xs font-medium transition-colors",
+                    role === key ? "border-primary bg-accent text-accent-foreground ring-2 ring-primary/15" : "border-border text-muted-foreground hover:bg-muted hover:text-foreground",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+                  )}
+                </Field>
+              </>
+            )}
 
-              {analysis && (
-                <Panel title="How well you match" icon={Check} description={result.model ? `${result.model} · ${result.usage?.output?.toLocaleString()} tokens written` : undefined}>
+            {panel === "results" && result && (
+              <>
+                <SegmentedControl
+                  size="sm"
+                  value={resultView}
+                  onChange={setResultView}
+                  options={[
+                    { value: "match", label: "Match" },
+                    ...(result.cv ? [{ value: "cv", label: "Edit CV" }] : []),
+                    ...(letter ? [{ value: "letter", label: "Edit letter" }] : []),
+                  ]}
+                />
+                {resultView === "match" && (
+              analysis && (
+                <TabSection title="How well you match" icon={Check} description={result.model ? `${result.model} · ${result.usage?.output?.toLocaleString()} tokens written` : undefined}>
                   <div className="flex items-center gap-4">
                     <Score value={Math.max(0, Math.min(100, analysis.match_score))} />
                     <p className="text-xs leading-relaxed text-muted-foreground">An honest estimate from your real experience. Missing items are not added to your CV.</p>
@@ -360,11 +461,12 @@ export default function CVTab({ profile, skills = [], timeline = [], projects = 
                       {analysis.changes.map((c, i) => <li key={i}>{c}</li>)}
                     </ul>
                   )}
-                </Panel>
-              )}
-
-              {result?.cv && (
-                <Panel title="Edit the tailored CV" description="Changes show in the preview." icon={FileText} collapsible defaultOpen={false}>
+                </TabSection>
+              )
+                )}
+                {resultView === "cv" && (
+              result?.cv && (
+                <TabSection title="Edit the tailored CV" description="Changes show in the preview." icon={FileText} collapsible defaultOpen={false}>
                   <Field label="Headline"><Input value={result.cv.title} onChange={(e) => editCv({ title: e.target.value })} /></Field>
                   <Field label="Profile"><Textarea rows={5} value={result.cv.profile} onChange={(e) => editCv({ profile: e.target.value })} /></Field>
                   {result.cv.experience.map((x, i) => (
@@ -382,11 +484,12 @@ export default function CVTab({ profile, skills = [], timeline = [], projects = 
                       <Input value={sk.text} onChange={(e) => editList("skills", i, { text: e.target.value })} />
                     </Field>
                   ))}
-                </Panel>
-              )}
-
-              {letter && (
-                <Panel title="Edit the cover letter" icon={Mail} collapsible defaultOpen={false}>
+                </TabSection>
+              )
+                )}
+                {resultView === "letter" && (
+              letter && (
+                <TabSection title="Edit the cover letter" icon={Mail} collapsible defaultOpen={false}>
                   <Field label="Subject"><Input value={letter.subject} onChange={(e) => editLetter({ subject: e.target.value })} /></Field>
                   <Field label="Greeting"><Input value={letter.greeting} onChange={(e) => editLetter({ greeting: e.target.value })} /></Field>
                   {letter.paragraphs.map((p, i) => (
@@ -395,10 +498,22 @@ export default function CVTab({ profile, skills = [], timeline = [], projects = 
                     </Field>
                   ))}
                   <Field label="Closing"><Input value={letter.closing} onChange={(e) => editLetter({ closing: e.target.value })} /></Field>
-                </Panel>
-              )}
+                </TabSection>
+              )
+                )}
+              </>
+            )}
 
-              <Panel title="AI settings" description="Model, effort, tone, length and the prompt itself." icon={Settings2} collapsible defaultOpen={false}>
+            {panel === "settings" && (
+              <>
+                <SegmentedControl
+                  size="sm"
+                  value={settingsView}
+                  onChange={setSettingsView}
+                  options={[{ value: "model", label: "Model" }, { value: "cv", label: "CV" }, { value: "letter", label: "Letter" }, { value: "prompts", label: "Prompts" }]}
+                />
+                {settingsView === "model" && (
+                  <>
                 <Field label="Model">
                   <div className="grid gap-1.5">
                     {MODELS.map((m) => (
@@ -431,9 +546,13 @@ export default function CVTab({ profile, skills = [], timeline = [], projects = 
                     </Select>
                   )}
                 </Field>
-
-                <div className="h-px bg-border" />
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">CV</p>
+                <button type="button" onClick={() => { setSettings(DEFAULT_SETTINGS); setSystemPrompt(DEFAULT_SYSTEM_PROMPT); setCustomInstructions(null); }} className="text-xs text-muted-foreground hover:text-foreground">
+                  Reset all AI settings
+                </button>
+                  </>
+                )}
+                {settingsView === "cv" && (
+                  <>
                 <Field label="Tone"><Chips options={CV_TONES} value={settings.cvTone} onChange={(v) => setSetting("cvTone", v)} /></Field>
                 <Field label="How much to rewrite" hint={REWRITE_LEVELS.find((r) => r.value === settings.rewrite)?.hint}>
                   <SegmentedControl size="sm" value={settings.rewrite} onChange={(v) => setSetting("rewrite", v)} options={REWRITE_LEVELS.map(({ value, label }) => ({ value, label }))} />
@@ -470,9 +589,17 @@ export default function CVTab({ profile, skills = [], timeline = [], projects = 
                   <Switch className="py-2.5" checked={settings.strict} onChange={(v) => setSetting("strict", v)} label="Strict: no new skills or numbers" description="Claude never adds anything your facts don't show." />
                   <Switch className="py-2.5" checked={settings.keepTitles} onChange={(v) => setSetting("keepTitles", v)} label="Keep job titles exactly" />
                 </div>
-
-                <div className="h-px bg-border" />
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Cover letter</p>
+          <TabSection title="Sections" icon={Settings2}>
+            <div className="-my-1 divide-y divide-border">
+              {SECTIONS.map(([key, label]) => (
+                <Switch key={key} className="py-2.5" label={label} checked={sections[key] !== false} onChange={(v) => setSections((s) => ({ ...s, [key]: v }))} />
+              ))}
+            </div>
+          </TabSection>
+                  </>
+                )}
+                {settingsView === "letter" && (
+                  <>
                 <Field label="Tone"><Chips options={LETTER_TONES} value={settings.letterTone} onChange={(v) => setSetting("letterTone", v)} /></Field>
                 <Field label="Length" hint={`About ${settings.letterWords} words`}>
                   {(id) => (
@@ -486,13 +613,14 @@ export default function CVTab({ profile, skills = [], timeline = [], projects = 
                   <Textarea rows={3} value={settings.motivation} onChange={(e) => setSetting("motivation", e.target.value)} placeholder="I've used their product for years…" />
                 </Field>
                 <Switch checked={settings.callToAction} onChange={(v) => setSetting("callToAction", v)} label="End with a call to action" />
-
-                <div className="h-px bg-border" />
+                  </>
+                )}
+                {settingsView === "prompts" && (
+                  <>
                 <Field label="Anything else" optional>
                   <Textarea rows={3} value={settings.extra} onChange={(e) => setSetting("extra", e.target.value)} placeholder="e.g. Mention I can relocate to Berlin." />
                 </Field>
-
-                <details className="group rounded-lg border border-border">
+                <details open className="group rounded-lg border border-border">
                   <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2.5 text-sm font-medium text-foreground">
                     Advanced: edit the prompts
                     <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" />
@@ -518,51 +646,13 @@ export default function CVTab({ profile, skills = [], timeline = [], projects = 
                     </Field>
                   </div>
                 </details>
-                <button type="button" onClick={() => { setSettings(DEFAULT_SETTINGS); setSystemPrompt(DEFAULT_SYSTEM_PROMPT); setCustomInstructions(null); }} className="text-xs text-muted-foreground hover:text-foreground">
-                  Reset all AI settings
-                </button>
-              </Panel>
-            </>
-          )}
-
-          <Panel title={mode === "tailor" ? "Starting point" : "Target role"} description={mode === "tailor" ? "The CV Claude tailors from. Your portfolio projects and skills are included too." : undefined} icon={FileText} collapsible={mode === "tailor"} defaultOpen={mode !== "tailor"}>
-            <div className="grid grid-cols-2 gap-2">
-              {ROLES.map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setRole(key)}
-                  aria-pressed={role === key}
-                  className={cn(
-                    "rounded-lg border px-2 py-2 text-xs font-medium transition-colors",
-                    role === key ? "border-primary bg-accent text-accent-foreground ring-2 ring-primary/15" : "border-border text-muted-foreground hover:bg-muted hover:text-foreground",
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            {mode === "standard" && (
-              <>
-                <Field label="Title override" optional><Input placeholder={base.title} value={titleOverride} onChange={(e) => setTitleOverride(e.target.value)} /></Field>
-                <Field label="Profile override" optional hint="Leave empty to use the role's profile.">
-                  <Textarea rows={5} value={profileOverride} onChange={(e) => setProfileOverride(e.target.value)} />
-                </Field>
+                  </>
+                )}
               </>
             )}
-          </Panel>
 
-          <Panel title="Sections" icon={Settings2} collapsible defaultOpen={false}>
-            <div className="-my-1 divide-y divide-border">
-              {SECTIONS.map(([key, label]) => (
-                <Switch key={key} className="py-2.5" label={label} checked={sections[key] !== false} onChange={(v) => setSections((s) => ({ ...s, [key]: v }))} />
-              ))}
-            </div>
-          </Panel>
-
-          {mode === "tailor" && history.length > 0 && (
-            <Panel title="Recent applications" description="Saved in this browser." icon={History} collapsible defaultOpen={false}>
-              <ul className="-mx-1 space-y-0.5">
+            {panel === "history" && (history.length ? (
+<ul className="-mx-1 space-y-0.5">
                 {history.map((e) => (
                   <li key={e.id} className="group flex items-center gap-2 rounded-lg px-1 hover:bg-muted/60">
                     <button type="button" onClick={() => restore(e)} className="min-w-0 flex-1 py-2 text-left">
@@ -575,9 +665,37 @@ export default function CVTab({ profile, skills = [], timeline = [], projects = 
                   </li>
                 ))}
               </ul>
-            </Panel>
-          )}
-        </div>
+            ) : (
+              <p className="py-10 text-center text-sm text-muted-foreground">Your tailored applications will be saved here, in this browser.</p>
+            ))}
+          </div>
+
+          {/* Always in reach, whichever tab is open. */}
+          <div className="space-y-2 border-t border-border bg-card p-4">
+                {running ? (
+                  <div className="rounded-xl border border-primary/25 bg-accent/60 p-3.5">
+                    <div className="flex items-center gap-3">
+                      <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                      <div className="min-w-0 flex-1 text-sm">
+                        <p className="font-medium text-foreground">{PROGRESS_TEXT[running.phase] || "Working…"}</p>
+                        <p className="text-xs text-muted-foreground tabular-nums">
+                          {running.chars > 0 ? `${Math.round(running.chars / 5)} words so far · ` : ""}{elapsed}s · usually 30–90s
+                        </p>
+                      </div>
+                      <Button size="sm" variant="secondary" icon={Square} onClick={stop}>Stop</Button>
+                    </div>
+                  </div>
+                ) : (
+                  <Button size="lg" icon={Sparkles} className="w-full" onClick={generate}>
+                    {result ? "Tailor again" : task === "letter" ? "Write cover letter" : "Tailor with Claude"}
+                  </Button>
+                )}
+                <p className="text-center text-[11px] text-muted-foreground">
+                  {MODELS.find((m) => m.value === settings.model)?.label} · {EFFORTS.find((e) => e.value === settings.effort)?.label} effort · starts from “{ROLES.find(([k]) => k === role)?.[1]}”
+                </p>
+          </div>
+        </Card>
+        )}
 
         {/* ------------------------------ preview ------------------------------ */}
         <Card className="flex min-w-0 flex-1 flex-col overflow-hidden lg:h-full">

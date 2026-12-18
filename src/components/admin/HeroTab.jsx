@@ -32,6 +32,8 @@ function AvailabilityPicker({ value, onChange }) {
   return (
     <Popover
       align="left"
+      side="top"
+      className="z-[60]"
       trigger={({ toggle, open }) => (
         <button
           type="button"
@@ -140,9 +142,12 @@ export default function HeroTab({ profile, loading, saveProfile, saving }) {
           </div>
 
           {/* The hero, as visitors see it, with every piece editable in place. */}
-          <section aria-label="Hero content" className="relative overflow-hidden rounded-2xl bg-[#ffb11b] text-[#171b2e] shadow-soft ring-1 ring-black/5">
-            <div aria-hidden="true" className="pointer-events-none absolute -right-6 -top-10 select-none font-display text-[9rem] font-extrabold uppercase leading-none tracking-tight text-[#171b2e]/[0.06] sm:text-[13rem]">
-              {first}
+          <section aria-label="Hero content" className="relative rounded-2xl bg-[#ffb11b] text-[#171b2e] shadow-soft ring-1 ring-black/5">
+            {/* Only the watermark is clipped, so the availability menu can open past the card. */}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
+              <div className="absolute -right-6 -top-10 select-none font-display text-[9rem] font-extrabold uppercase leading-none tracking-tight text-[#171b2e]/[0.06] sm:text-[13rem]">
+                {first}
+              </div>
             </div>
             <div className="relative space-y-7 p-6 sm:p-10">
               <CanvasField label="Your name" tone="hero">

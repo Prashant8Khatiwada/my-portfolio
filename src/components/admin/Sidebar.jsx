@@ -1,8 +1,8 @@
 import React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  PiSquaresFourDuotone, PiTrayDuotone, PiSparkleDuotone, PiIdentificationCardDuotone,
-  PiFolderNotchOpenDuotone, PiHandshakeDuotone, PiBriefcaseDuotone, PiStackDuotone,
+  PiSquaresFourDuotone, PiTrayDuotone, PiSparkleDuotone, PiUserCircleDuotone,
+  PiFolderNotchOpenDuotone, PiWrenchDuotone, PiBriefcaseDuotone, PiStackDuotone,
   PiQuotesDuotone, PiReadCvLogoDuotone, PiSidebarSimpleDuotone, PiSignOutDuotone,
   PiArrowSquareOutDuotone, PiMoonDuotone, PiSunDuotone, PiCommandDuotone, PiCaretUpDownBold,
 } from "react-icons/pi";
@@ -22,9 +22,9 @@ export const NAV_GROUPS = [
     label: "Content",
     items: [
       { key: "hero", label: "Hero", icon: PiSparkleDuotone, description: "Name, title and intro" },
-      { key: "about", label: "About", icon: PiIdentificationCardDuotone, description: "Bio and stats" },
+      { key: "about", label: "About", icon: PiUserCircleDuotone, description: "Headline and bio" },
       { key: "projects", label: "Projects", icon: PiFolderNotchOpenDuotone, description: "Portfolio work" },
-      { key: "services", label: "Services", icon: PiHandshakeDuotone, description: "What you offer" },
+      { key: "services", label: "Services", icon: PiWrenchDuotone, description: "What you offer" },
       { key: "timeline", label: "Experience", icon: PiBriefcaseDuotone, description: "Work and education" },
       { key: "skills", label: "Skills", icon: PiStackDuotone, description: "Technologies" },
       { key: "testimonials", label: "Testimonials", icon: PiQuotesDuotone, description: "Client feedback" },

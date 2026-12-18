@@ -1,19 +1,20 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Braces, CalendarDays, ChevronDown, Lock, MousePointerClick } from "lucide-react";
+import { Braces, CalendarDays, ChevronDown, MousePointerClick } from "lucide-react";
 import { Button, Field, Input, Skeleton, JsonAssistant, useToast } from "./adminUI";
 import EditorShell, { useDraft, useJustSaved } from "./EditorShell";
-import { CanvasField, CanvasTextarea } from "./SectionCanvas";
-import { reword } from "../../lib/copy";
+import { CanvasField, CanvasInput, CanvasTextarea } from "./SectionCanvas";
+import { aboutHeadline, reword } from "../../lib/copy";
 import { cn } from "../../lib/utils";
 
 /** Starts from the words the site shows; see HeroTab for why. */
 function fromProfile(p) {
+  const [lineTop, lineBottom] = aboutHeadline(p);
   const validDate = p?.stats_experience && p.stats_experience.includes("-");
   return {
     about_description_1: p?.about_description_1 ? reword(p.about_description_1) : "",
     about_description_2: p?.about_description_2 ? reword(p.about_description_2) : "",
-    about_title: p?.about_title || "",
-    about_subtitle: p?.about_subtitle || "",
+    about_title: lineTop,
+    about_subtitle: lineBottom,
     stats_experience: validDate ? p.stats_experience : "",
     stats_clients: p?.stats_clients || "",
     stats_technologies: p?.stats_technologies || "",
@@ -22,7 +23,7 @@ function fromProfile(p) {
 
 const TEMPLATE = {
   about_description_1: "Bio paragraph 1...", about_description_2: "Bio paragraph 2...",
-  about_title: "About Me", about_subtitle: "Get To Know Me",
+  about_title: "Intern in 2022.", about_subtitle: "Senior by 2025.",
   stats_experience: "2023-01-01", stats_clients: "20", stats_technologies: "10",
 };
 
@@ -46,6 +47,7 @@ export default function AboutTab({ profile, loading, saveProfile, saving, projec
   const submit = async (e) => {
     e.preventDefault();
     if (!draft.about_description_1.trim()) return toast("Write at least the first paragraph.", "warning");
+    if (!draft.about_title.trim() || !draft.about_subtitle.trim()) return toast("Both headline lines are needed.", "warning");
     if (await saveProfile({ ...draft, stats_projects: String(projectsCount) })) { reset(draft); flashSaved(); toast("About saved. It's live on your site."); }
   };
 
@@ -83,13 +85,15 @@ export default function AboutTab({ profile, loading, saveProfile, saving, projec
           </div>
 
           <section aria-label="About content" className="relative overflow-hidden rounded-2xl bg-[#f2f5f8] text-[#171b2e] shadow-soft ring-1 ring-[#171b2e]/10">
-            <div className="border-b border-[#171b2e]/10 px-6 pb-5 pt-6 sm:px-10 sm:pt-8">
-              <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-[#171b2e]/[0.06] px-2.5 py-1 text-[11px] font-medium text-[#171b2e]/60">
-                <Lock className="h-3 w-3" /> Headline is part of the site's design
-              </div>
-              <p aria-hidden="true" className="font-display text-3xl font-extrabold leading-[0.95] tracking-tight text-[#171b2e]/35 sm:text-5xl">
-                Intern in 2022.<br />Senior by 2025.
-              </p>
+            <div className="border-b border-[#171b2e]/10 px-6 pb-6 pt-6 sm:px-10 sm:pt-8">
+              <CanvasField tone="ground" label="Headline" hint="Two short lines. They slide across the screen behind your photo.">
+                {(id) => (
+                  <div className="space-y-0.5">
+                    <CanvasInput id={id} value={draft.about_title} onChange={(v) => set("about_title", v)} placeholder="Intern in 2022." aria-label="Headline, first line" className="font-display text-3xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl" />
+                    <CanvasInput value={draft.about_subtitle} onChange={(v) => set("about_subtitle", v)} placeholder="Senior by 2025." aria-label="Headline, second line" className="font-display text-3xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl" />
+                  </div>
+                )}
+              </CanvasField>
             </div>
             <div className="space-y-7 p-6 sm:p-10">
               <CanvasField tone="ground" label="First paragraph" hint={<Words text={draft.about_description_1} ideal={70} />}>
@@ -121,19 +125,13 @@ export default function AboutTab({ profile, loading, saveProfile, saving, projec
           <section className="rounded-xl border border-border bg-card shadow-soft">
             <button type="button" onClick={() => setExtraOpen((o) => !o)} aria-expanded={extraOpen} className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left sm:px-6">
               <span>
-                <span className="block text-sm font-semibold text-foreground">Heading & stats</span>
+                <span className="block text-sm font-semibold text-foreground">Stats</span>
                 <span className="block text-xs text-muted-foreground">Not shown by the current site design. Kept in case you bring them back.</span>
               </span>
               <ChevronDown className={cn("h-4 w-4 flex-shrink-0 text-muted-foreground transition-transform", extraOpen && "rotate-180")} />
             </button>
             {extraOpen && (
               <div className="grid grid-cols-1 gap-4 border-t border-border px-5 py-5 sm:grid-cols-2 sm:px-6">
-                <Field label="Small label">
-                  <Input value={draft.about_subtitle} onChange={(e) => set("about_subtitle", e.target.value)} placeholder="Get To Know Me" />
-                </Field>
-                <Field label="Section title">
-                  <Input value={draft.about_title} onChange={(e) => set("about_title", e.target.value)} placeholder="About Me" />
-                </Field>
                 <Field label="Career start date">
                   {(id) => (
                     <div className="relative">
