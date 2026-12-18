@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, Check, Columns2, PenLine } from "lucide-react";
+import { Check, Columns2, PenLine, X } from "lucide-react";
 import { Button, Kbd, useConfirm } from "./adminUI";
 import LivePreview from "./LivePreview";
 import { cn } from "../../lib/utils";
@@ -126,12 +126,7 @@ export default function EditorShell({
   const previewOnly = splitting && !wide;
 
   const header = (
-    <div className={cn("flex h-14 flex-shrink-0 items-center gap-3 px-3 sm:px-4", !splitting && "border-b border-border")}>
-      {variant === "overlay" && (
-        <Button variant="ghost" size="icon" onClick={requestClose} aria-label="Back" title="Back (Esc)">
-          <ArrowLeft className="w-[18px] h-[18px]" />
-        </Button>
-      )}
+    <div className={cn("flex h-14 flex-shrink-0 items-center gap-3 px-4 sm:px-5", !splitting && "border-b border-border", variant === "overlay" && "bg-card")}>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <h1 className="truncate text-[15px] font-semibold text-foreground">{title}</h1>
@@ -159,6 +154,21 @@ export default function EditorShell({
         <Button type="submit" loading={saving} disabled={!dirty && variant === "embedded"} title={`Save (${MOD} S)`}>
           {saveLabel}
         </Button>
+        {variant === "overlay" && (
+          <>
+            <span className="mx-1 hidden h-6 w-px bg-border sm:block" />
+            <button
+              type="button"
+              onClick={requestClose}
+              aria-label="Close"
+              title="Close (Esc)"
+              className="group flex items-center gap-1.5 rounded-lg p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              <Kbd className="hidden lg:inline-flex">Esc</Kbd>
+              <X className="h-[18px] w-[18px]" />
+            </button>
+          </>
+        )}
       </div>
     </div>
   );
@@ -216,21 +226,38 @@ export default function EditorShell({
     return <div className={cn("flex h-full flex-col transition-colors", splitting ? "bg-muted/50" : "bg-background")}>{body}</div>;
   }
 
+  // A pop-up over the list: the page stays visible, dimmed, behind a framed panel. The panel is
+  // a centred sheet for the form, and grows to the full window when the preview opens.
   return createPortal(
     <AnimatePresence>
       {open && (
-        <motion.div
-          role="dialog"
-          aria-modal="true"
-          aria-label={typeof title === "string" ? title : "Editor"}
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 16, transition: { duration: 0.15 } }}
-          transition={{ type: "spring", damping: 32, stiffness: 340 }}
-          className={cn("fixed inset-0 z-50 flex flex-col transition-colors", splitting ? "bg-sidebar" : "bg-background")}
-        >
-          {body}
-        </motion.div>
+        <div className="fixed inset-0 z-50">
+          <motion.div
+            aria-hidden="true"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.15 } }}
+            onClick={requestClose}
+            className="absolute inset-0 bg-[hsl(222_30%_8%/0.45)] backdrop-blur-[6px] dark:bg-black/60"
+          />
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={typeof title === "string" ? title : "Editor"}
+            layout
+            initial={{ opacity: 0, y: 28, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: 0.98, transition: { duration: 0.15 } }}
+            transition={{ type: "spring", damping: 34, stiffness: 360 }}
+            className={cn(
+              "absolute inset-x-0 bottom-0 top-3 flex flex-col overflow-hidden rounded-t-2xl border border-border shadow-pop sm:inset-4 sm:rounded-2xl",
+              splitting ? "bg-sidebar lg:inset-5" : "bg-background sm:left-[max(1rem,calc(50%-490px))] sm:right-[max(1rem,calc(50%-490px))] lg:top-6 lg:bottom-6",
+            )}
+          >
+            <div className="mx-auto mt-2 h-1 w-10 flex-shrink-0 rounded-full bg-border sm:hidden" aria-hidden="true" />
+            {body}
+          </motion.div>
+        </div>
       )}
     </AnimatePresence>,
     document.body,
