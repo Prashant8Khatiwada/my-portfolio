@@ -1,394 +1,12 @@
-import React, { useState, useRef, useEffect } from "react";
-import { FolderKanban, ExternalLink, Github } from "lucide-react";
+import React, { useState, useRef, useEffect, useMemo } from "react";
+import { Braces, ClipboardPaste, ExternalLink, EyeOff, FolderKanban, Github, ImagePlus, Plus, Star, X } from "lucide-react";
 import {
-  adminCard, adminInput, adminPrimaryBtn, adminSecondaryBtn, adminLabel,
-  AdminPanelHeader, EditBtn, DeleteBtn,
-} from "./adminUI.jsx";
+  Button, Card, Field, Input, PageHeader, SearchInput, SegmentedControl, Sheet, Switch, Badge,
+  EmptyState, SkeletonGrid, EditBtn, DeleteBtn, BulletEditor, FormSection, JsonAssistant, useToast,
+} from "./adminUI";
+import { cn } from "../../lib/utils";
 
-export default function ProjectsTab({
-  projects, projectLoading, projectForm, setProjectForm,
-  projectImageFile, setProjectImageFile,
-  editingProjectId, setEditingProjectId,
-  resetProjectForm, saveProject, deleteProject, showToast,
-}) {
-  const [jsonText, setJsonText] = useState("");
-  const [showJson, setShowJson] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const fileInputRef = useRef(null);
-  const [imagePreview, setImagePreview] = useState(null);
-
-  useEffect(() => {
-    if (!projectImageFile) {
-      setImagePreview(null);
-      return;
-    }
-    const objectUrl = URL.createObjectURL(projectImageFile);
-    setImagePreview(objectUrl);
-    return () => URL.revokeObjectURL(objectUrl);
-  }, [projectImageFile]);
-
-  const projectBullets = projectForm.description ? projectForm.description.split("\n") : [""];
-
-  const handleProjectBulletChange = (index, value) => {
-    const newBullets = [...projectBullets];
-    newBullets[index] = value;
-    setProjectForm(f => ({ ...f, description: newBullets.join("\n") }));
-  };
-
-  const addProjectBullet = () => {
-    const newBullets = [...projectBullets, ""];
-    setProjectForm(f => ({ ...f, description: newBullets.join("\n") }));
-  };
-
-  const removeProjectBullet = (index) => {
-    const newBullets = projectBullets.filter((_, i) => i !== index);
-    setProjectForm(f => ({ ...f, description: newBullets.join("\n") }));
-  };
-
-  const parseRobustJson = (str) => {
-    let cleaned = str.trim();
-    if (cleaned.startsWith("```")) {
-      cleaned = cleaned.replace(/^```(?:json)?\n?/, "").replace(/\n?```$/, "");
-    }
-    cleaned = cleaned.trim();
-    
-    let inString = false;
-    let result = "";
-    for (let i = 0; i < cleaned.length; i++) {
-      const char = cleaned[i];
-      if (char === '"' && (i === 0 || cleaned[i - 1] !== '\\')) {
-        inString = !inString;
-        result += char;
-      } else if (inString && (char === '\n' || char === '\r')) {
-        if (char === '\n') {
-          result += '\\n';
-        }
-      } else {
-        result += char;
-      }
-    }
-    return JSON.parse(result);
-  };
-
-  const handlePaste = (e) => {
-    const items = e.clipboardData?.items;
-    if (!items) return;
-    for (let i = 0; i < items.length; i++) {
-      if (items[i].type.indexOf("image") !== -1) {
-        const file = items[i].getAsFile();
-        if (file) {
-          setProjectImageFile(file);
-          showToast("Image pasted from clipboard!", "success");
-          e.preventDefault();
-          break;
-        }
-      }
-    }
-  };
-
-  const applyToForm = () => {
-    try {
-      const p = parseRobustJson(jsonText);
-      setProjectForm({
-        title: p.title || "",
-        description: p.description || "",
-        tags: Array.isArray(p.tags) ? p.tags.join(", ") : p.tags || "",
-        live_url: p.live_url || "",
-        github_url: p.github_url || "",
-        featured: p.featured !== undefined ? Boolean(p.featured) : false,
-        display_order: p.display_order !== undefined ? Number(p.display_order) : 0,
-        active: p.active !== undefined ? Boolean(p.active) : true
-      });
-      showToast("Loaded into form. Review and save.", "success");
-      setShowJson(false);
-      setJsonText("");
-    } catch {
-      showToast("Invalid JSON format.", "error");
-    }
-  };
-
-  const applyAndCreate = async () => {
-    try {
-      const p = parseRobustJson(jsonText);
-      const tagsArray = Array.isArray(p.tags) ? p.tags : (p.tags || "").split(",").map((t) => t.trim()).filter(Boolean);
-      const payload = {
-        title: p.title || "Untitled Project",
-        description: p.description || "",
-        tags: tagsArray,
-        live_url: p.live_url || null,
-        github_url: p.github_url || null,
-        featured: p.featured !== undefined ? Boolean(p.featured) : false,
-        display_order: p.display_order !== undefined ? Number(p.display_order) : 0,
-        active: p.active !== undefined ? Boolean(p.active) : true
-      };
-      await saveProject(null, payload);
-      setShowJson(false);
-      setJsonText("");
-    } catch (err) {
-      showToast("Invalid JSON format or creation failed.", "error");
-    }
-  };
-
-  return (
-    <div className="space-y-6">
-      {/* Form card */}
-      <div className={adminCard}>
-        <AdminPanelHeader
-          icon={FolderKanban}
-          title={editingProjectId ? "Edit Project" : "Add New Project"}
-          color="text-emerald-400"
-          right={
-            <button
-              type="button"
-              onClick={() => setShowJson(true)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 border border-primary/20 text-xs font-semibold text-primary hover:bg-primary/20 transition-all duration-200"
-            >
-              ⚡ JSON Assistant
-            </button>
-          }
-        />
-        <form onSubmit={saveProject} className="space-y-5">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div>
-              <label className={adminLabel}>Project Title</label>
-              <input className={adminInput} placeholder="My awesome project" value={projectForm.title} onChange={(e) => setProjectForm(f => ({ ...f, title: e.target.value }))} required />
-            </div>
-            <div>
-              <label className={adminLabel}>Display Order</label>
-              <input className={adminInput} type="number" placeholder="0" value={projectForm.display_order} onChange={(e) => setProjectForm(f => ({ ...f, display_order: e.target.value }))} />
-            </div>
-            <div>
-              <label className={adminLabel}>Live Site URL</label>
-              <input className={adminInput} type="url" placeholder="https://example.com" value={projectForm.live_url} onChange={(e) => setProjectForm(f => ({ ...f, live_url: e.target.value }))} />
-            </div>
-            <div>
-              <label className={adminLabel}>GitHub URL</label>
-              <input className={adminInput} type="url" placeholder="https://github.com/user/repo" value={projectForm.github_url} onChange={(e) => setProjectForm(f => ({ ...f, github_url: e.target.value }))} />
-            </div>
-            <div className="md:col-span-2">
-              <label className={adminLabel}>Tags / Technologies (comma separated)</label>
-              <input className={adminInput} placeholder="React, TypeScript, Tailwind, Supabase" value={projectForm.tags} onChange={(e) => setProjectForm(f => ({ ...f, tags: e.target.value }))} />
-            </div>
-            <div className="md:col-span-2 space-y-2">
-              <div className="flex justify-between items-center">
-                <label className={adminLabel}>Project Description (Bullet Points)</label>
-                <button
-                  type="button"
-                  onClick={addProjectBullet}
-                  className="text-xs px-2.5 py-1 rounded bg-primary/10 border border-primary/20 text-primary hover:bg-primary/20 transition-all font-semibold"
-                >
-                  + Add Point
-                </button>
-              </div>
-              <div className="space-y-2">
-                {projectBullets.map((bulletText, index) => (
-                  <div key={index} className="flex gap-2 items-center">
-                    <span className="text-muted-foreground/60 text-xs w-4 flex-shrink-0 text-right">{index + 1}.</span>
-                    <input
-                      className={adminInput}
-                      placeholder={`Detail point #${index + 1}...`}
-                      value={bulletText}
-                      onChange={(e) => handleProjectBulletChange(index, e.target.value)}
-                    />
-                    {projectBullets.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => removeProjectBullet(index)}
-                        className="p-2 text-muted-foreground hover:text-rose-500 transition-colors"
-                      >
-                        ✕
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-            <div>
-              <label className={adminLabel}>Thumbnail Image</label>
-              <div 
-                onPaste={handlePaste}
-                tabIndex={0}
-                className="relative rounded-xl border border-dashed border-border bg-muted/40 hover:bg-muted/60 transition-all p-6 flex flex-col items-center justify-center gap-3 outline-none focus-within:ring-2 focus-within:ring-primary/20"
-              >
-                <input 
-                  type="file" 
-                  ref={fileInputRef}
-                  accept="image/*" 
-                  onChange={(e) => setProjectImageFile(e.target.files?.[0] || null)} 
-                  className="hidden" 
-                />
-                <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center">
-                  <FolderKanban className="w-4 h-4 text-muted-foreground/50" />
-                </div>
-                
-                {imagePreview ? (
-                  <div className="flex flex-col items-center gap-2">
-                    <img 
-                      src={imagePreview} 
-                      alt="Thumbnail preview" 
-                      className="w-16 h-16 rounded-lg object-cover border border-border shadow-sm bg-muted"
-                    />
-                    <p className="text-xs font-semibold text-foreground truncate max-w-[200px]">{projectImageFile?.name || "Uploaded Image"}</p>
-                  </div>
-                ) : (
-                  <p className="text-xs text-muted-foreground/60 text-center">
-                    Select an option below to add a thumbnail
-                  </p>
-                )}
-
-                <div className="flex gap-2 mt-1">
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="px-3 py-1.5 rounded-lg border border-border bg-card hover:bg-muted text-xs font-semibold text-foreground transition-all"
-                  >
-                    📁 Browse File
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      try {
-                        const clipboardItems = await navigator.clipboard.read();
-                        for (const item of clipboardItems) {
-                          for (const type of item.types) {
-                            if (type.startsWith("image/")) {
-                              const blob = await item.getType(type);
-                              const file = new File([blob], `pasted-image-${Date.now()}.${type.split("/")[1]}`, { type });
-                              setProjectImageFile(file);
-                              showToast("Image pasted from clipboard!", "success");
-                              return;
-                            }
-                          }
-                        }
-                        showToast("No image found in clipboard.", "warning");
-                      } catch (err) {
-                        showToast("Click here and press Ctrl+V to paste.", "info");
-                      }
-                    }}
-                    className="px-3 py-1.5 rounded-lg border border-primary/20 bg-primary/5 hover:bg-primary/10 text-xs font-semibold text-primary transition-all"
-                  >
-                    📋 Paste Image
-                  </button>
-                </div>
-              </div>
-            </div>
-            <div className="flex flex-col sm:flex-row gap-5 md:col-span-2 mt-2">
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={projectForm.featured}
-                  onClick={() => setProjectForm(f => ({ ...f, featured: !f.featured }))}
-                  className={`relative w-10 h-5 rounded-full transition-colors duration-200 flex-shrink-0 ${projectForm.featured ? "bg-primary" : "bg-muted"}`}
-                >
-                  <span className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform duration-200 ${projectForm.featured ? "translate-x-5" : "translate-x-0"}`} />
-                </button>
-                <span className="text-xs font-medium text-muted-foreground">{projectForm.featured ? "Featured on frontpage" : "Standard project"}</span>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={projectForm.active}
-                  onClick={() => setProjectForm(f => ({ ...f, active: f.active !== false ? false : true }))}
-                  className={`relative w-10 h-5 rounded-full transition-colors duration-200 flex-shrink-0 ${projectForm.active !== false ? "bg-primary" : "bg-muted"}`}
-                >
-                  <span className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform duration-200 ${projectForm.active !== false ? "translate-x-5" : "translate-x-0"}`} />
-                </button>
-                <span className="text-xs font-medium text-muted-foreground">{projectForm.active !== false ? "Visible on portfolio" : "Hidden from portfolio"}</span>
-              </div>
-            </div>
-          </div>
-          <div className="flex gap-3 pt-4 border-t border-border">
-            <button type="submit" className={adminPrimaryBtn}><FolderKanban className="w-3.5 h-3.5" />{editingProjectId ? "Save Changes" : "Create Project"}</button>
-            {editingProjectId && <button type="button" onClick={resetProjectForm} className={adminSecondaryBtn}>Cancel</button>}
-          </div>
-        </form>
-      </div>
-
-      {/* Projects grid */}
-      {projectLoading ? (
-        <div className="py-12 text-center text-white/20 animate-pulse text-sm">Loading projects...</div>
-      ) : projects.length === 0 ? (
-        <div className="py-12 text-center rounded-xl border border-white/5 text-white/20 text-sm">No projects yet. Add one above.</div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {projects.map((project) => (
-            <div key={project.id} className="group rounded-xl border border-border bg-card overflow-hidden transition-all duration-200 flex flex-col shadow-sm hover:shadow-md">
-              {project.image_url ? (
-                <img src={project.image_url} alt={project.title} className="w-full h-36 object-cover border-b border-border bg-muted" />
-              ) : (
-                <div className="w-full h-36 bg-muted border-b border-border flex items-center justify-center">
-                  <FolderKanban className="w-8 h-8 text-muted-foreground/30" />
-                </div>
-              )}
-              <div className="p-4 flex flex-col flex-1">
-                <div className="flex items-start justify-between gap-2 mb-2">
-                  <h4 className="text-sm font-bold text-foreground leading-tight truncate">{project.title}</h4>
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded border flex-shrink-0 ${project.featured ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400" : "bg-muted border-border text-muted-foreground"}`}>
-                    {project.featured ? "Featured" : "Standard"}
-                  </span>
-                </div>
-                <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2 mb-3 flex-1">{project.description}</p>
-                {(project.tags || []).length > 0 && (
-                  <div className="flex flex-wrap gap-1 mb-3">
-                    {(project.tags || []).slice(0, 4).map((tag, i) => (
-                      <span key={i} className="text-[10px] px-1.5 py-0.5 rounded bg-primary/5 border border-primary/15 text-primary font-medium">{tag}</span>
-                    ))}
-                    {(project.tags || []).length > 4 && <span className="text-[10px] text-muted-foreground/50">+{project.tags.length - 4}</span>}
-                  </div>
-                )}
-                <div className="flex items-center justify-between border-t border-border pt-3 mt-auto">
-                  <div className="flex gap-2">
-                    {project.live_url && <a href={project.live_url} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground transition-colors"><ExternalLink className="w-3.5 h-3.5" /></a>}
-                    {project.github_url && <a href={project.github_url} target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-foreground transition-colors"><Github className="w-3.5 h-3.5" /></a>}
-                  </div>
-                  <div className="flex gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <EditBtn onClick={() => { setEditingProjectId(project.id); setProjectForm({ title: project.title || "", description: project.description || "", tags: (project.tags || []).join(", "), live_url: project.live_url || "", github_url: project.github_url || "", featured: Boolean(project.featured), display_order: project.display_order || 0, active: project.active !== false }); }} />
-                    <DeleteBtn onClick={() => deleteProject(project.id)} />
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* JSON Assistant Modal */}
-      {showJson && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
-          <div className="bg-card border border-border rounded-2xl max-w-lg w-full p-6 shadow-2xl relative space-y-4 text-left">
-            {/* Header */}
-            <div className="flex items-center justify-between border-b border-border pb-3">
-              <div className="flex items-center gap-2">
-                <span className="text-lg">⚡</span>
-                <div>
-                  <h3 className="font-bold text-foreground">JSON Assistant</h3>
-                  <p className="text-xs text-muted-foreground">Extract project insights via AI</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowJson(false)}
-                className="text-muted-foreground hover:text-foreground text-sm font-semibold p-1"
-              >
-                ✕
-              </button>
-            </div>
-
-            {/* Content */}
-            <div className="space-y-3">
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Copy the AI Prompt below and paste it in ChatGPT or Gemini along with your project details. It will generate a clean JSON payload which you can paste back here.
-              </p>
-
-              {/* Prompt options */}
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const promptText = `You are an expert technical copywriter and developer relations agent. Your task is to analyze the provided raw project details, codebase excerpts, or README content, and extract it into a highly polished, clean JSON metadata structure matching the schema below.
+const AI_PROMPT = `You are an expert technical copywriter and developer relations agent. Your task is to analyze the provided raw project details, codebase excerpts, or README content, and extract it into a highly polished, clean JSON metadata structure matching the schema below.
 
 ### INSTRUCTIONS:
 1. **title**: Extract a clean, professional, and clear project name. Remove generic versioning or repo prefixes.
@@ -415,56 +33,349 @@ Output ONLY the JSON block. Do not include markdown code block styling (\`\`\`js
 
 Here are the project details to analyze:
 [INSERT YOUR PROJECT DESCRIPTION, README CONTENT, OR BULLET POINTS HERE]`;
-                    navigator.clipboard.writeText(promptText);
-                    setCopied(true);
-                    setTimeout(() => setCopied(false), 2000);
-                    showToast("AI Prompt copied to clipboard!", "success");
-                  }}
-                  className={`flex-1 py-2.5 px-4 rounded-xl border font-semibold text-xs flex items-center justify-center gap-1.5 transition-all duration-200 ${
-                    copied
-                      ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                      : "border-primary/20 bg-primary/5 text-primary hover:bg-primary/10"
-                  }`}
-                >
-                  {copied ? "✓ Prompt Copied!" : "📋 Copy AI Prompt"}
-                </button>
-              </div>
 
-              {/* Paste JSON */}
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Paste AI JSON Output</label>
-                <textarea
-                  value={jsonText}
-                  onChange={(e) => setJsonText(e.target.value)}
-                  placeholder="Paste generated JSON here..."
-                  rows={6}
-                  className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-xs font-mono text-foreground placeholder:text-muted-foreground outline-none focus:border-primary/50 transition-all resize-none"
-                />
-              </div>
-            </div>
+function ImageDrop({ file, setFile, existingUrl }) {
+  const toast = useToast();
+  const input = useRef(null);
+  const [preview, setPreview] = useState(null);
+  const [dragging, setDragging] = useState(false);
 
-            {/* Footer */}
-            <div className="flex flex-col sm:flex-row gap-2 border-t border-border pt-4">
-              <button
-                type="button"
-                onClick={applyAndCreate}
-                disabled={!jsonText.trim()}
-                className="flex-1 py-2.5 rounded-xl bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none text-primary-foreground font-bold text-xs transition-all flex items-center justify-center gap-1"
-              >
-                🚀 Direct Create Project
-              </button>
-              <button
-                type="button"
-                onClick={applyToForm}
-                disabled={!jsonText.trim()}
-                className="flex-1 py-2.5 rounded-xl border border-border bg-muted/50 hover:bg-muted disabled:opacity-50 disabled:pointer-events-none text-foreground font-bold text-xs transition-all"
-              >
-                Load into Form
-              </button>
-            </div>
+  useEffect(() => {
+    if (!file) return setPreview(null);
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  const accept = (f) => {
+    if (f && f.type.startsWith("image/")) setFile(f);
+    else if (f) toast("Please choose an image file.", "warning");
+  };
+
+  const pasteFromClipboard = async () => {
+    try {
+      const items = await navigator.clipboard.read();
+      for (const item of items) {
+        const type = item.types.find((t) => t.startsWith("image/"));
+        if (type) {
+          const blob = await item.getType(type);
+          setFile(new File([blob], `pasted-image-${Date.now()}.${type.split("/")[1]}`, { type }));
+          toast("Image pasted from clipboard", "success");
+          return;
+        }
+      }
+      toast("No image found in the clipboard.", "warning");
+    } catch {
+      toast("Click the drop area and press Ctrl/⌘ + V to paste.", "info");
+    }
+  };
+
+  const shown = preview || existingUrl;
+
+  return (
+    <div
+      tabIndex={0}
+      onPaste={(e) => {
+        const item = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"));
+        if (item) { e.preventDefault(); accept(item.getAsFile()); toast("Image pasted from clipboard", "success"); }
+      }}
+      onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+      onDragLeave={() => setDragging(false)}
+      onDrop={(e) => { e.preventDefault(); setDragging(false); accept(e.dataTransfer.files?.[0]); }}
+      className={cn(
+        "relative overflow-hidden rounded-xl border-2 border-dashed transition-colors outline-none focus-visible:ring-4 focus-visible:ring-primary/15",
+        dragging ? "border-primary bg-accent" : "border-border bg-muted/40 hover:border-muted-foreground/30",
+      )}
+    >
+      <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => accept(e.target.files?.[0])} />
+      {shown ? (
+        <div className="group relative aspect-[16/9]">
+          <img src={shown} alt="Thumbnail preview" className="h-full w-full object-cover" />
+          <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/50 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+            <Button size="sm" variant="secondary" onClick={() => input.current?.click()}>Replace</Button>
+            {file && <Button size="sm" variant="secondary" icon={X} onClick={() => setFile(null)}>Undo</Button>}
+          </div>
+          {file && <Badge tone="primary" className="absolute left-2 top-2">New image · {file.name.slice(0, 24)}</Badge>}
+        </div>
+      ) : (
+        <div className="flex flex-col items-center justify-center gap-3 px-6 py-10 text-center">
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-card text-muted-foreground shadow-soft">
+            <ImagePlus className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-sm font-medium text-foreground">Drop an image, or paste one</p>
+            <p className="text-xs text-muted-foreground mt-0.5">PNG, JPG or WebP · 16:9 looks best</p>
+          </div>
+          <div className="flex gap-2">
+            <Button size="sm" variant="secondary" onClick={() => input.current?.click()}>Browse</Button>
+            <Button size="sm" variant="ghost" icon={ClipboardPaste} onClick={pasteFromClipboard}>Paste</Button>
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+function TagPreview({ tags }) {
+  const list = (typeof tags === "string" ? tags.split(",") : tags || []).map((t) => t.trim()).filter(Boolean);
+  if (!list.length) return null;
+  return (
+    <div className="flex flex-wrap gap-1.5 pt-1">
+      {list.map((t, i) => <Badge key={`${t}-${i}`} tone="primary">{t}</Badge>)}
+    </div>
+  );
+}
+
+export default function ProjectsTab({
+  projects, projectLoading, projectForm, setProjectForm,
+  projectImageFile, setProjectImageFile,
+  editingProjectId, setEditingProjectId,
+  resetProjectForm, saveProject, deleteProject, saving,
+}) {
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [jsonOpen, setJsonOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("all");
+
+  const editing = projects.find((p) => p.id === editingProjectId);
+  const set = (key, value) => setProjectForm((f) => ({ ...f, [key]: value }));
+
+  const counts = useMemo(() => ({
+    all: projects.length,
+    featured: projects.filter((p) => p.featured).length,
+    hidden: projects.filter((p) => p.active === false).length,
+  }), [projects]);
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return projects.filter((p) => {
+      if (filter === "featured" && !p.featured) return false;
+      if (filter === "hidden" && p.active !== false) return false;
+      if (!q) return true;
+      return `${p.title} ${p.description} ${(p.tags || []).join(" ")}`.toLowerCase().includes(q);
+    });
+  }, [projects, query, filter]);
+
+  const openNew = () => { resetProjectForm(); setOpen(true); };
+  const openEdit = (project) => {
+    setEditingProjectId(project.id);
+    setProjectImageFile(null);
+    setProjectForm({
+      title: project.title || "",
+      description: project.description || "",
+      tags: (project.tags || []).join(", "),
+      live_url: project.live_url || "",
+      github_url: project.github_url || "",
+      featured: Boolean(project.featured),
+      display_order: project.display_order || 0,
+      active: project.active !== false,
+    });
+    setOpen(true);
+  };
+  const close = () => { setOpen(false); resetProjectForm(); };
+
+  const submit = async (e) => {
+    const ok = await saveProject(e);
+    if (ok) setOpen(false);
+  };
+
+  const fromJson = (p) => ({
+    title: p.title || "",
+    description: p.description || "",
+    tags: Array.isArray(p.tags) ? p.tags.join(", ") : p.tags || "",
+    live_url: p.live_url || "",
+    github_url: p.github_url || "",
+    featured: p.featured !== undefined ? Boolean(p.featured) : false,
+    display_order: p.display_order !== undefined ? Number(p.display_order) : 0,
+    active: p.active !== undefined ? Boolean(p.active) : true,
+  });
+
+  return (
+    <div>
+      <PageHeader
+        title="Projects"
+        description="Case studies and work samples shown in your portfolio."
+        actions={
+          <>
+            <Button variant="secondary" icon={Braces} onClick={() => setJsonOpen(true)}>AI import</Button>
+            <Button icon={Plus} onClick={openNew}>New project</Button>
+          </>
+        }
+      >
+        {projects.length > 0 && (
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <SegmentedControl
+              value={filter}
+              onChange={setFilter}
+              options={[
+                { value: "all", label: "All", count: counts.all },
+                { value: "featured", label: "Featured", count: counts.featured },
+                { value: "hidden", label: "Hidden", count: counts.hidden },
+              ]}
+            />
+            <SearchInput value={query} onChange={setQuery} placeholder="Search projects or tech…" className="sm:w-72" />
+          </div>
+        )}
+      </PageHeader>
+
+      {projectLoading ? (
+        <SkeletonGrid itemClass="h-72" />
+      ) : projects.length === 0 ? (
+        <EmptyState
+          icon={FolderKanban}
+          title="No projects yet"
+          description="Add your first project to start building your portfolio."
+          action={<Button icon={Plus} onClick={openNew}>New project</Button>}
+        />
+      ) : visible.length === 0 ? (
+        <EmptyState icon={FolderKanban} title="No matching projects" description="Try a different search or filter." />
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {visible.map((project) => (
+            <Card key={project.id} className={cn("group flex flex-col overflow-hidden transition-shadow hover:shadow-pop", project.active === false && "opacity-70")}>
+              <button type="button" onClick={() => openEdit(project)} className="relative block aspect-[16/9] w-full overflow-hidden bg-muted text-left" aria-label={`Edit ${project.title}`}>
+                {project.image_url ? (
+                  <img src={project.image_url} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
+                ) : (
+                  <div className="flex h-full items-center justify-center">
+                    <FolderKanban className="w-8 h-8 text-muted-foreground/40" />
+                  </div>
+                )}
+                <div className="absolute left-3 top-3 flex gap-1.5">
+                  {project.featured && <Badge tone="warning" className="bg-card/90 backdrop-blur"><Star className="w-3 h-3 fill-current" />Featured</Badge>}
+                  {project.active === false && <Badge className="bg-card/90 backdrop-blur"><EyeOff className="w-3 h-3" />Hidden</Badge>}
+                </div>
+              </button>
+              <div className="flex flex-1 flex-col p-4">
+                <h3 className="text-[15px] font-semibold text-foreground leading-snug line-clamp-1">{project.title}</h3>
+                <p className="mt-1 text-sm text-muted-foreground leading-relaxed line-clamp-2 flex-1">
+                  {(project.description || "").split("\n")[0]}
+                </p>
+                {(project.tags || []).length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-1">
+                    {project.tags.slice(0, 4).map((tag, i) => <Badge key={i}>{tag}</Badge>)}
+                    {project.tags.length > 4 && <span className="text-[11px] text-muted-foreground self-center">+{project.tags.length - 4}</span>}
+                  </div>
+                )}
+                <div className="mt-4 flex items-center justify-between border-t border-border pt-3">
+                  <div className="flex items-center gap-0.5">
+                    {project.live_url && (
+                      <a href={project.live_url} target="_blank" rel="noopener noreferrer" aria-label="Open live site" title="Live site" className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
+                        <ExternalLink className="w-4 h-4" />
+                      </a>
+                    )}
+                    {project.github_url && (
+                      <a href={project.github_url} target="_blank" rel="noopener noreferrer" aria-label="Open repository" title="Repository" className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
+                        <Github className="w-4 h-4" />
+                      </a>
+                    )}
+                    <span className="ml-1 text-[11px] text-muted-foreground tabular-nums">#{project.display_order ?? 0}</span>
+                  </div>
+                  <div className="flex gap-0.5">
+                    <EditBtn onClick={() => openEdit(project)} />
+                    <DeleteBtn onClick={() => deleteProject(project.id)} />
+                  </div>
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      <Sheet
+        open={open}
+        onClose={close}
+        as="form"
+        onSubmit={submit}
+        width="max-w-2xl"
+        title={editingProjectId ? "Edit project" : "New project"}
+        description={editingProjectId ? editing?.title : "Add a project to your portfolio."}
+        footer={
+          <>
+            <Button variant="ghost" onClick={close}>Cancel</Button>
+            <Button type="submit" loading={saving}>{editingProjectId ? "Save changes" : "Create project"}</Button>
+          </>
+        }
+      >
+        <div className="space-y-8">
+          <FormSection title="Basics">
+            <Field label="Title" required>
+              <Input value={projectForm.title} onChange={(e) => set("title", e.target.value)} placeholder="My awesome project" required />
+            </Field>
+            <Field label="Highlights" hint="Each point becomes a bullet on the project card.">
+              {() => <BulletEditor value={projectForm.description} onChange={(v) => set("description", v)} />}
+            </Field>
+            <Field label="Technologies" hint="Separate with commas.">
+              {(id) => (
+                <div className="space-y-2">
+                  <Input id={id} value={projectForm.tags} onChange={(e) => set("tags", e.target.value)} placeholder="React, TypeScript, Tailwind, Supabase" />
+                  <TagPreview tags={projectForm.tags} />
+                </div>
+              )}
+            </Field>
+          </FormSection>
+
+          <FormSection title="Thumbnail">
+            <ImageDrop file={projectImageFile} setFile={setProjectImageFile} existingUrl={editing?.image_url} />
+          </FormSection>
+
+          <FormSection title="Links">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="Live site" optional>
+                <Input type="url" value={projectForm.live_url} onChange={(e) => set("live_url", e.target.value)} placeholder="https://example.com" />
+              </Field>
+              <Field label="Repository" optional>
+                <Input type="url" value={projectForm.github_url} onChange={(e) => set("github_url", e.target.value)} placeholder="https://github.com/user/repo" />
+              </Field>
+            </div>
+          </FormSection>
+
+          <FormSection title="Visibility">
+            <div className="divide-y divide-border rounded-xl border border-border">
+              <Switch className="p-4" checked={projectForm.active !== false} onChange={(v) => set("active", v)} label="Visible on portfolio" description="Hidden projects stay here as drafts." />
+              <Switch className="p-4" checked={!!projectForm.featured} onChange={(v) => set("featured", v)} label="Featured" description="Highlighted on the front page and used in the CV." />
+              <div className="flex items-center justify-between gap-4 p-4">
+                <div>
+                  <p className="text-sm font-medium text-foreground">Display order</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Lower numbers appear first.</p>
+                </div>
+                <Input type="number" aria-label="Display order" className="w-24 text-right" value={projectForm.display_order} onChange={(e) => set("display_order", e.target.value)} />
+              </div>
+            </div>
+          </FormSection>
+        </div>
+      </Sheet>
+
+      <JsonAssistant
+        open={jsonOpen}
+        onClose={() => setJsonOpen(false)}
+        title="AI project import"
+        description="Generate a project from a README or rough notes using any AI chat."
+        copyText={AI_PROMPT}
+        copyLabel="Copy AI prompt"
+        onApply={(p) => {
+          resetProjectForm();
+          setProjectForm(fromJson(p));
+          setJsonOpen(false);
+          setOpen(true);
+          toast("Loaded — review the details, then create.", "info");
+        }}
+        extraAction={{
+          label: "Create directly",
+          onClick: async (p) => {
+            const f = fromJson(p);
+            const ok = await saveProject(null, {
+              ...f,
+              title: f.title || "Untitled Project",
+              tags: f.tags.split(",").map((t) => t.trim()).filter(Boolean),
+              live_url: f.live_url || null,
+              github_url: f.github_url || null,
+            });
+            if (ok) setJsonOpen(false);
+          },
+        }}
+      />
     </div>
   );
 }

@@ -9,6 +9,7 @@ module.exports = {
         extend: {
             fontFamily: {
                 anek: ["'Anek Latin'", "system-ui", "sans-serif"],
+                display: ["'Anek Latin'", "'Anek Fallback'", "ui-sans-serif", "system-ui", "sans-serif"],
             },
             colors: {
                 // Public site (values in src/site.css). The tokens below these are the admin's.
@@ -49,6 +50,10 @@ module.exports = {
                     DEFAULT: "hsl(var(--popover))",
                     foreground: "hsl(var(--popover-foreground))",
                 },
+                sidebar: "hsl(var(--sidebar) / <alpha-value>)",
+                success: "hsl(var(--success) / <alpha-value>)",
+                warning: "hsl(var(--warning) / <alpha-value>)",
+                brand: "hsl(var(--brand) / <alpha-value>)",
                 card: {
                     DEFAULT: "hsl(var(--card))",
                     foreground: "hsl(var(--card-foreground))",

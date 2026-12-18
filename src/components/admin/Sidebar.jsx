@@ -1,97 +1,213 @@
 import React from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
-  BarChart3,
-  Briefcase,
-  Inbox,
-  FolderKanban,
-  MessageSquare,
-  Sparkles,
-  Wrench,
-  Layers,
-  User,
-  LogOut,
-  Shield,
-  FileText,
+  LayoutDashboard, Briefcase, Inbox, FolderKanban, MessageSquareQuote, Sparkles,
+  Wrench, Layers, UserRound, LogOut, FileText, PanelLeftClose, PanelLeftOpen, ExternalLink,
 } from "lucide-react";
+import { cn } from "../../lib/utils";
 
-export default function Sidebar({ tab, navigate, unreadCount, logout }) {
-  const sidebarItems = [
-    { key: "analytics", label: "Analytics", icon: BarChart3, subtitle: "Traffic & metrics", route: "analytics", color: "text-violet-400" },
-    { key: "hero", label: "Hero Section", icon: Sparkles, subtitle: "Landing intro", route: "hero", color: "text-indigo-400" },
-    { key: "about", label: "About", icon: User, subtitle: "Profile & stats", route: "about", color: "text-sky-400" },
-    { key: "services", label: "Services", icon: Wrench, subtitle: "Offerings", route: "services", color: "text-amber-400" },
-    { key: "projects", label: "Projects", icon: FolderKanban, subtitle: "Case studies", route: "projects", color: "text-emerald-400" },
-    { key: "timeline", label: "Timeline", icon: Briefcase, subtitle: "Work history", route: "timeline", color: "text-orange-400" },
-    { key: "skills", label: "Skills", icon: Layers, subtitle: "Technologies", route: "skills", color: "text-cyan-400" },
-    { key: "testimonials", label: "Testimonials", icon: MessageSquare, subtitle: "Client feedback", route: "testimonials", color: "text-pink-400" },
-    { key: "messages", label: "Messages", icon: Inbox, subtitle: `${unreadCount} unread`, route: "messages", color: "text-rose-400", badge: unreadCount },
-    { key: "cv", label: "CV Generator", icon: FileText, subtitle: "Export resume", route: "cv", color: "text-teal-400" },
-  ];
+export const NAV_GROUPS = [
+  {
+    label: "General",
+    items: [
+      { key: "analytics", label: "Overview", icon: LayoutDashboard, description: "Traffic and content at a glance" },
+      { key: "messages", label: "Messages", icon: Inbox, description: "Contact form inquiries" },
+    ],
+  },
+  {
+    label: "Content",
+    items: [
+      { key: "hero", label: "Hero", icon: Sparkles, description: "Name, title and intro" },
+      { key: "about", label: "About", icon: UserRound, description: "Bio and stats" },
+      { key: "projects", label: "Projects", icon: FolderKanban, description: "Portfolio work" },
+      { key: "services", label: "Services", icon: Wrench, description: "What you offer" },
+      { key: "timeline", label: "Experience", icon: Briefcase, description: "Work and education" },
+      { key: "skills", label: "Skills", icon: Layers, description: "Technologies" },
+      { key: "testimonials", label: "Testimonials", icon: MessageSquareQuote, description: "Client feedback" },
+    ],
+  },
+  {
+    label: "Tools",
+    items: [{ key: "cv", label: "CV Generator", icon: FileText, description: "Export a tailored resume" }],
+  },
+];
 
+export const NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
+
+/** PK monogram from the public site, with the marigold sun in the P. */
+export function AdminLogo({ className }) {
   return (
-    <aside className="lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto flex flex-col border-r border-border bg-card">
-      {/* Logo / Brand */}
-      <div className="px-5 py-6 border-b border-border">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-violet-500/25 flex-shrink-0">
-            <Shield className="w-4.5 h-4.5 text-white" />
+    <div className={cn("flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-foreground text-background", className)}>
+      <svg viewBox="0 0 106 64" className="w-[22px]" aria-hidden="true">
+        <g fill="currentColor">
+          <path d="M0 0h24a23 23 0 0 1 0 46h-9v18H0Z" />
+          <path d="M53 0h15v64H53Z" />
+          <path d="M72 30 88 0h18L88.5 32 106 64H88L72 34Z" />
+        </g>
+        <circle cx="24" cy="23" r="11.5" className="fill-brand" />
+      </svg>
+    </div>
+  );
+}
+
+function NavButton({ item, active, collapsed, badge, onClick }) {
+  const Icon = item.icon;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-current={active ? "page" : undefined}
+      title={collapsed ? item.label : undefined}
+      className={cn(
+        "group relative flex w-full items-center gap-3 rounded-lg text-sm font-medium transition-colors",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        collapsed ? "h-10 justify-center" : "h-9 px-2.5",
+        active ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+      )}
+    >
+      <Icon className={cn("w-[18px] h-[18px] flex-shrink-0", active ? "text-primary" : "")} />
+      {!collapsed && <span className="truncate">{item.label}</span>}
+      {badge > 0 &&
+        (collapsed ? (
+          <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-primary ring-2 ring-sidebar" />
+        ) : (
+          <span className="ml-auto inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground tabular-nums">
+            {badge}
+          </span>
+        ))}
+    </button>
+  );
+}
+
+function SidebarContent({ tab, onNavigate, unreadCount, logout, collapsed, onToggleCollapse, userEmail }) {
+  return (
+    <div className="flex h-full flex-col">
+      {/* Brand */}
+      <div className={cn("flex h-16 items-center border-b border-border flex-shrink-0", collapsed ? "justify-center px-2" : "gap-3 px-4")}>
+        <AdminLogo />
+        {!collapsed && (
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-[15px] font-semibold leading-tight text-foreground">Prashant</p>
+            <p className="text-xs text-muted-foreground leading-tight">Portfolio CMS</p>
           </div>
-          <div>
-            <h1 className="text-sm font-bold text-foreground tracking-tight">Admin Panel</h1>
-            <p className="text-[10px] text-muted-foreground/60 tracking-widest uppercase font-medium">CMS v2.0</p>
-          </div>
-        </div>
+        )}
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-        <p className="px-3 pb-2 text-[9px] uppercase tracking-[0.15em] font-semibold text-muted-foreground/50">Navigation</p>
-        {sidebarItems.map(({ key, label, icon: Icon, subtitle, route, color, badge }) => {
-          const isActive = tab === key;
-          return (
-            <button
-              key={key}
-              onClick={() => navigate(`/admin/${route}`)}
-              className={`w-full group flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 relative ${
-                isActive
-                  ? "bg-muted text-foreground"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/40"
-              }`}
-            >
-              {isActive && (
-                <div className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 bg-primary rounded-r-full" />
-              )}
-              <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 transition-all duration-200 ${
-                isActive ? "bg-primary/10" : "bg-transparent group-hover:bg-muted"
-              }`}>
-                <Icon className={`w-4 h-4 ${isActive ? "text-primary" : `${color} opacity-85 group-hover:opacity-100`}`} />
-              </div>
-              <div className="text-left flex-1 min-w-0">
-                <p className={`text-sm font-medium leading-tight truncate ${isActive ? "text-foreground" : ""}`}>{label}</p>
-                <p className={`text-[10px] leading-tight truncate mt-0.5 ${isActive ? "text-muted-foreground/80" : "text-muted-foreground/60"}`}>{subtitle}</p>
-              </div>
-              {badge > 0 && (
-                <span className="ml-auto flex-shrink-0 min-w-[18px] h-[18px] text-[10px] font-bold bg-rose-500 text-white rounded-full flex items-center justify-center px-1">
-                  {badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
+      <nav className={cn("flex-1 overflow-y-auto admin-scroll py-4", collapsed ? "px-2" : "px-3")} aria-label="Admin">
+        {NAV_GROUPS.map((group, gi) => (
+          <div key={group.label} className="mb-5 last:mb-0">
+            {collapsed ? (
+              gi > 0 && <div className="mx-auto mb-3 h-px w-6 bg-border" />
+            ) : (
+              <p className="px-2.5 pb-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground/70">{group.label}</p>
+            )}
+            <div className="space-y-0.5">
+              {group.items.map((item) => (
+                <NavButton
+                  key={item.key}
+                  item={item}
+                  active={tab === item.key}
+                  collapsed={collapsed}
+                  badge={item.key === "messages" ? unreadCount : 0}
+                  onClick={() => onNavigate(item.key)}
+                />
+              ))}
+            </div>
+          </div>
+        ))}
       </nav>
 
       {/* Footer */}
-      <div className="px-3 py-4 border-t border-border space-y-2">
-        <button
-          onClick={logout}
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-muted-foreground hover:text-rose-500 hover:bg-rose-500/8 transition-all duration-200 group"
+      <div className={cn("border-t border-border p-3 space-y-1 flex-shrink-0", collapsed && "px-2")}>
+        <a
+          href="/"
+          target="_blank"
+          rel="noopener noreferrer"
+          title={collapsed ? "View live site" : undefined}
+          className={cn(
+            "flex items-center gap-3 rounded-lg text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors",
+            collapsed ? "h-10 justify-center" : "h-9 px-2.5",
+          )}
         >
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-transparent group-hover:bg-rose-500/10 transition-colors">
-            <LogOut className="w-4 h-4" />
+          <ExternalLink className="w-[18px] h-[18px]" />
+          {!collapsed && "View live site"}
+        </a>
+        {onToggleCollapse && (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            title={collapsed ? "Expand sidebar" : undefined}
+            className={cn(
+              "flex w-full items-center gap-3 rounded-lg text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors",
+              collapsed ? "h-10 justify-center" : "h-9 px-2.5",
+            )}
+          >
+            {collapsed ? <PanelLeftOpen className="w-[18px] h-[18px]" /> : <PanelLeftClose className="w-[18px] h-[18px]" />}
+            {!collapsed && "Collapse"}
+          </button>
+        )}
+        <div className={cn("mt-2 flex items-center gap-2.5 rounded-lg border border-border bg-background/60", collapsed ? "flex-col p-1.5" : "p-2")}>
+          <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">
+            {(userEmail || "A")[0].toUpperCase()}
           </div>
-          <span className="text-sm font-medium">Sign Out</span>
-        </button>
+          {!collapsed && (
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-medium text-foreground truncate">Administrator</p>
+              <p className="text-[11px] text-muted-foreground truncate">{userEmail || "Signed in"}</p>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={logout}
+            aria-label="Sign out"
+            title="Sign out"
+            className="inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
+          >
+            <LogOut className="w-4 h-4" />
+          </button>
+        </div>
       </div>
-    </aside>
+    </div>
+  );
+}
+
+/** Fixed sidebar on desktop (collapsible), slide-in drawer on smaller screens. */
+export default function Sidebar({ collapsed, onToggleCollapse, mobileOpen, onMobileClose, onNavigate, ...props }) {
+  return (
+    <>
+      <aside
+        className={cn(
+          "hidden lg:block fixed inset-y-0 left-0 z-30 border-r border-border bg-sidebar transition-[width] duration-200 ease-out",
+          collapsed ? "w-[68px]" : "w-[248px]",
+        )}
+      >
+        <SidebarContent {...props} collapsed={collapsed} onToggleCollapse={onToggleCollapse} onNavigate={onNavigate} />
+      </aside>
+
+      <AnimatePresence>
+        {mobileOpen && (
+          <div className="lg:hidden fixed inset-0 z-50">
+            <motion.div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onMobileClose} />
+            <motion.aside
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ type: "spring", damping: 32, stiffness: 320 }}
+              className="absolute inset-y-0 left-0 w-[272px] max-w-[85vw] border-r border-border bg-sidebar shadow-pop"
+            >
+              <SidebarContent
+                {...props}
+                collapsed={false}
+                onNavigate={(key) => {
+                  onNavigate(key);
+                  onMobileClose();
+                }}
+              />
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }

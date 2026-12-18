@@ -22,7 +22,13 @@ export function AdminRoute({ children }) {
     };
   }, []);
 
-  if (session === undefined) return <div className="p-6">Loading...</div>;
+  if (session === undefined) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center" role="status" aria-label="Loading">
+        <div className="h-8 w-8 rounded-full border-2 border-border border-t-primary animate-spin" />
+      </div>
+    );
+  }
   if (!session) return <Navigate to="/admin/login" replace />;
 
   return children;

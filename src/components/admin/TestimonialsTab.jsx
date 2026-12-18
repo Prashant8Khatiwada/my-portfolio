@@ -1,121 +1,206 @@
-import React, { useState } from "react";
-import { MessageSquare } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { Braces, MessageSquareQuote, Plus, Quote, Star } from "lucide-react";
 import {
-  adminCard, adminInput, adminTextarea, adminPrimaryBtn, adminSecondaryBtn, adminLabel,
-  JsonAssistantPanel, AdminPanelHeader, EditBtn, DeleteBtn,
-} from "./adminUI.jsx";
+  Button, Card, Field, Input, Textarea, PageHeader, Sheet, EmptyState, SkeletonGrid, Badge, Avatar,
+  SegmentedControl, Switch, EditBtn, DeleteBtn, FormSection, JsonAssistant, useToast,
+} from "./adminUI";
+import { cn } from "../../lib/utils";
+
+const TEMPLATE = { name: "John Doe", role: "Engineering Manager", company: "Acme Corp", content: "Fantastic job!", rating: 5, display_order: 0, active: true };
+
+function Stars({ value, onChange, size = "sm" }) {
+  const [hover, setHover] = useState(0);
+  const shown = hover || value;
+  const cls = size === "lg" ? "w-7 h-7" : "w-3.5 h-3.5";
+  if (!onChange) {
+    return (
+      <div className="flex gap-0.5" aria-label={`${value} out of 5 stars`}>
+        {[1, 2, 3, 4, 5].map((n) => <Star key={n} className={cn(cls, n <= value ? "fill-brand text-brand" : "text-border")} />)}
+      </div>
+    );
+  }
+  return (
+    <div className="flex gap-1" role="radiogroup" aria-label="Rating" onMouseLeave={() => setHover(0)}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button
+          key={n}
+          type="button"
+          role="radio"
+          aria-checked={value === n}
+          aria-label={`${n} star${n > 1 ? "s" : ""}`}
+          onMouseEnter={() => setHover(n)}
+          onClick={() => onChange(n)}
+          className="rounded-md p-0.5 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Star className={cn(cls, n <= shown ? "fill-brand text-brand" : "text-border")} />
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export default function TestimonialsTab({
-  testimonials, testimonialForm, setTestimonialForm,
-  editingTestimonialId, setEditingTestimonialId,
-  saveSimple, deleteSimple, loadTestimonials, showToast,
+  testimonials, loading, testimonialForm, setTestimonialForm, emptyForm,
+  editingTestimonialId, setEditingTestimonialId, saveSimple, deleteSimple, saving,
 }) {
-  const [jsonText, setJsonText] = useState("");
-  const [showJson, setShowJson] = useState(false);
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [jsonOpen, setJsonOpen] = useState(false);
+  const [filter, setFilter] = useState("all");
+  const set = (key, value) => setTestimonialForm((f) => ({ ...f, [key]: value }));
 
-  const jsonTemplate = { name: "John Doe", role: "Engineering Manager", company: "Acme Corp", content: "Fantastic job!", rating: 5, display_order: 0, active: true };
-
-  const applyJson = () => {
-    try {
-      const p = JSON.parse(jsonText);
-      setTestimonialForm({ name: p.name || "", role: p.role || "", company: p.company || "", content: p.content || "", rating: p.rating !== undefined ? Number(p.rating) : 5, display_order: p.display_order !== undefined ? Number(p.display_order) : 0, active: p.active !== undefined ? Boolean(p.active) : true });
-      showToast("JSON applied — review and save.", "success");
-      setShowJson(false); setJsonText("");
-    } catch { showToast("Invalid JSON.", "error"); }
+  const reset = () => { setEditingTestimonialId(null); setTestimonialForm(emptyForm); };
+  const openNew = () => { reset(); setOpen(true); };
+  const openEdit = (item) => {
+    setEditingTestimonialId(item.id);
+    setTestimonialForm({ name: item.name || "", role: item.role || "", company: item.company || "", content: item.content || "", rating: item.rating || 5, display_order: item.display_order || 0, active: item.active !== false });
+    setOpen(true);
   };
+  const close = () => { setOpen(false); reset(); };
 
-  const resetForm = () => { setEditingTestimonialId(null); setTestimonialForm({ name: "", role: "", company: "", content: "", rating: 5, display_order: 0, active: true }); };
-
-  const handleSubmit = async (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     try {
-      await saveSimple("testimonials", editingTestimonialId, { name: testimonialForm.name, role: testimonialForm.role, company: testimonialForm.company, content: testimonialForm.content, rating: Number(testimonialForm.rating) || 5, display_order: Number(testimonialForm.display_order) || 0, active: Boolean(testimonialForm.active) }, resetForm, loadTestimonials);
-    } catch (err) { showToast(err.message || "Failed to save.", "error"); }
+      await saveSimple("testimonials", editingTestimonialId, {
+        name: testimonialForm.name, role: testimonialForm.role, company: testimonialForm.company,
+        content: testimonialForm.content, rating: Number(testimonialForm.rating) || 5,
+        display_order: Number(testimonialForm.display_order) || 0, active: Boolean(testimonialForm.active),
+      }, reset);
+      setOpen(false);
+    } catch { /* toast shown by mutation */ }
   };
 
-  return (
-    <div className="space-y-6">
-      <div className={adminCard}>
-        <AdminPanelHeader
-          icon={MessageSquare}
-          title={editingTestimonialId ? "Edit Testimonial" : "Add Testimonial"}
-          color="text-pink-400"
-          right={
-            <JsonAssistantPanel
-              show={showJson} onToggle={() => setShowJson(s => !s)}
-              jsonText={jsonText} setJsonText={setJsonText}
-              onCopy={() => { navigator.clipboard.writeText(JSON.stringify(jsonTemplate, null, 2)); showToast("Schema copied!", "success"); }}
-              onApply={applyJson}
-            />
-          }
-        />
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div>
-              <label className={adminLabel}>Client Name</label>
-              <input className={adminInput} placeholder="Jane Doe" value={testimonialForm.name} onChange={(e) => setTestimonialForm(f => ({ ...f, name: e.target.value }))} required />
-            </div>
-            <div>
-              <label className={adminLabel}>Role / Position</label>
-              <input className={adminInput} placeholder="CTO / Founder" value={testimonialForm.role} onChange={(e) => setTestimonialForm(f => ({ ...f, role: e.target.value }))} required />
-            </div>
-            <div>
-              <label className={adminLabel}>Company</label>
-              <input className={adminInput} placeholder="Company name" value={testimonialForm.company} onChange={(e) => setTestimonialForm(f => ({ ...f, company: e.target.value }))} />
-            </div>
-            <div>
-              <label className={adminLabel}>Rating (1–5)</label>
-              <input className={adminInput} type="number" min="1" max="5" placeholder="5" value={testimonialForm.rating} onChange={(e) => setTestimonialForm(f => ({ ...f, rating: e.target.value }))} />
-            </div>
-            <div className="md:col-span-2">
-              <label className={adminLabel}>Testimonial Content</label>
-              <textarea className={adminTextarea} rows={4} placeholder="Client feedback..." value={testimonialForm.content} onChange={(e) => setTestimonialForm(f => ({ ...f, content: e.target.value }))} required />
-            </div>
-            <div className="md:col-span-2 flex items-center gap-3">
-              <button
-                type="button"
-                role="switch"
-                aria-checked={testimonialForm.active}
-                onClick={() => setTestimonialForm(f => ({ ...f, active: !f.active }))}
-                className={`relative w-10 h-5.5 rounded-full transition-colors duration-200 flex-shrink-0 ${testimonialForm.active ? "bg-violet-600" : "bg-white/10"}`}
-              >
-                <span className={`absolute top-0.5 left-0.5 w-4.5 h-4.5 bg-white rounded-full shadow transition-transform duration-200 ${testimonialForm.active ? "translate-x-4.5" : "translate-x-0"}`} />
-              </button>
-              <span className="text-xs font-medium text-white/50">{testimonialForm.active ? "Visible on portfolio" : "Hidden (draft)"}</span>
-            </div>
-          </div>
-          <div className="flex gap-3 pt-4 border-t border-white/5">
-            <button type="submit" className={adminPrimaryBtn}><MessageSquare className="w-3.5 h-3.5" />{editingTestimonialId ? "Update" : "Add Testimonial"}</button>
-            {editingTestimonialId && <button type="button" onClick={resetForm} className={adminSecondaryBtn}>Cancel</button>}
-          </div>
-        </form>
-      </div>
+  const live = testimonials.filter((t) => t.active !== false).length;
+  const visible = useMemo(() => {
+    if (filter === "live") return testimonials.filter((t) => t.active !== false);
+    if (filter === "draft") return testimonials.filter((t) => t.active === false);
+    return testimonials;
+  }, [testimonials, filter]);
 
-      {testimonials.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {testimonials.map((item) => (
-            <div key={item.id} className="group relative rounded-xl border border-white/5 bg-white/[0.02] hover:bg-white/[0.04] hover:border-white/10 p-5 transition-all duration-200">
-              <div className="flex items-start justify-between gap-2 mb-3">
-                <div>
-                  <p className="text-sm font-bold text-white">{item.name}</p>
-                  <p className="text-xs text-white/35 mt-0.5">{item.role}{item.company ? ` · ${item.company}` : ""}</p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${item.active ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400" : "bg-white/5 border-white/10 text-white/30"}`}>
-                    {item.active ? "Live" : "Draft"}
-                  </span>
-                  <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <EditBtn onClick={() => { setEditingTestimonialId(item.id); setTestimonialForm({ name: item.name || "", role: item.role || "", company: item.company || "", content: item.content || "", rating: item.rating || 5, display_order: item.display_order || 0, active: item.active !== false }); }} />
-                    <DeleteBtn onClick={async () => { try { await deleteSimple("testimonials", item.id, loadTestimonials); } catch (err) { showToast(err.message, "error"); } }} />
+  return (
+    <div>
+      <PageHeader
+        title="Testimonials"
+        description="What clients and colleagues say about working with you."
+        actions={
+          <>
+            <Button variant="secondary" icon={Braces} onClick={() => setJsonOpen(true)}>Import JSON</Button>
+            <Button icon={Plus} onClick={openNew}>New testimonial</Button>
+          </>
+        }
+      >
+        {testimonials.length > 0 && (
+          <SegmentedControl
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: "all", label: "All", count: testimonials.length },
+              { value: "live", label: "Live", count: live },
+              { value: "draft", label: "Drafts", count: testimonials.length - live },
+            ]}
+          />
+        )}
+      </PageHeader>
+
+      {loading ? (
+        <SkeletonGrid count={4} className="grid grid-cols-1 gap-4 md:grid-cols-2" itemClass="h-52" />
+      ) : testimonials.length === 0 ? (
+        <EmptyState icon={MessageSquareQuote} title="No testimonials yet" description="Social proof goes a long way — add a quote from a happy client." action={<Button icon={Plus} onClick={openNew}>New testimonial</Button>} />
+      ) : visible.length === 0 ? (
+        <EmptyState icon={MessageSquareQuote} title="Nothing here" description="No testimonials match this filter." />
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {visible.map((item) => (
+            <Card key={item.id} className={cn("group relative flex flex-col p-5 transition-shadow hover:shadow-pop", item.active === false && "opacity-75")}>
+              <Quote className="absolute right-5 top-5 w-8 h-8 text-muted/80 dark:text-muted" aria-hidden="true" />
+              <div className="flex items-center gap-2">
+                <Stars value={item.rating || 5} />
+                {item.active === false && <Badge>Draft</Badge>}
+              </div>
+              <p className="relative mt-3 flex-1 text-sm leading-relaxed text-foreground/90 line-clamp-4">“{item.content}”</p>
+              <div className="mt-5 flex items-center justify-between gap-3 border-t border-border pt-4">
+                <div className="flex min-w-0 items-center gap-3">
+                  <Avatar name={item.name || "?"} />
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-foreground truncate">{item.name}</p>
+                    <p className="text-xs text-muted-foreground truncate">{item.role}{item.company ? ` · ${item.company}` : ""}</p>
                   </div>
                 </div>
+                <div className="flex gap-0.5 lg:opacity-0 lg:group-hover:opacity-100 lg:focus-within:opacity-100 transition-opacity">
+                  <EditBtn onClick={() => openEdit(item)} />
+                  <DeleteBtn onClick={() => deleteSimple("testimonials", item.id)} />
+                </div>
               </div>
-              <p className="text-xs text-white/40 italic leading-relaxed line-clamp-3">"{item.content}"</p>
-              <p className="mt-3 text-amber-400 text-xs tracking-widest">{"★".repeat(item.rating || 5)}{"☆".repeat(5 - (item.rating || 5))}</p>
-            </div>
+            </Card>
           ))}
         </div>
       )}
+
+      <Sheet
+        open={open}
+        onClose={close}
+        as="form"
+        onSubmit={submit}
+        title={editingTestimonialId ? "Edit testimonial" : "New testimonial"}
+        footer={
+          <>
+            <Button variant="ghost" onClick={close}>Cancel</Button>
+            <Button type="submit" loading={saving}>{editingTestimonialId ? "Save changes" : "Add testimonial"}</Button>
+          </>
+        }
+      >
+        <div className="space-y-8">
+          <FormSection title="Quote">
+            <Field label="Testimonial" required hint={`${testimonialForm.content.length} characters`}>
+              <Textarea value={testimonialForm.content} onChange={(e) => set("content", e.target.value)} rows={5} placeholder="Working with Prashant was…" required />
+            </Field>
+            <Field label="Rating">
+              {() => <Stars value={Number(testimonialForm.rating) || 5} onChange={(n) => set("rating", n)} size="lg" />}
+            </Field>
+          </FormSection>
+
+          <FormSection title="Author">
+            <Field label="Name" required>
+              <Input value={testimonialForm.name} onChange={(e) => set("name", e.target.value)} placeholder="Jane Doe" required />
+            </Field>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="Role" required>
+                <Input value={testimonialForm.role} onChange={(e) => set("role", e.target.value)} placeholder="CTO" required />
+              </Field>
+              <Field label="Company" optional>
+                <Input value={testimonialForm.company} onChange={(e) => set("company", e.target.value)} placeholder="Acme Inc." />
+              </Field>
+            </div>
+          </FormSection>
+
+          <FormSection title="Visibility">
+            <div className="divide-y divide-border rounded-xl border border-border">
+              <Switch className="p-4" checked={!!testimonialForm.active} onChange={(v) => set("active", v)} label="Show on portfolio" description="Turn off to keep it as a draft." />
+              <div className="flex items-center justify-between gap-4 p-4">
+                <div>
+                  <p className="text-sm font-medium text-foreground">Display order</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Lower numbers appear first.</p>
+                </div>
+                <Input type="number" aria-label="Display order" className="w-24 text-right" value={testimonialForm.display_order} onChange={(e) => set("display_order", e.target.value)} />
+              </div>
+            </div>
+          </FormSection>
+        </div>
+      </Sheet>
+
+      <JsonAssistant
+        open={jsonOpen}
+        onClose={() => setJsonOpen(false)}
+        title="Import testimonial"
+        copyText={JSON.stringify(TEMPLATE, null, 2)}
+        onApply={(p) => {
+          reset();
+          setTestimonialForm({ name: p.name || "", role: p.role || "", company: p.company || "", content: p.content || "", rating: p.rating !== undefined ? Number(p.rating) : 5, display_order: p.display_order !== undefined ? Number(p.display_order) : 0, active: p.active !== undefined ? Boolean(p.active) : true });
+          setJsonOpen(false);
+          setOpen(true);
+          toast("Loaded — review, then save.", "info");
+        }}
+      />
     </div>
   );
 }

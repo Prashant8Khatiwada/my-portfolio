@@ -1,176 +1,245 @@
-import React from "react";
+import React, { useMemo } from "react";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-  Area,
-  AreaChart,
-} from "recharts";
-import { RefreshCw, Eye, Users, Zap, TrendingUp } from "lucide-react";
+  RefreshCw, Eye, Users, Radio, TrendingUp, FolderKanban, Layers, MessageSquareQuote, Inbox,
+  ArrowUpRight, AlertCircle, BarChart3,
+} from "lucide-react";
+import { Button, Card, CardHeader, CardBody, PageHeader, SegmentedControl, Skeleton, EmptyState, Avatar, Badge } from "./adminUI";
+import { useTheme } from "../../hooks/useTheme";
+import { cn } from "../../lib/utils";
 
-const StatCard = ({ icon: Icon, label, value, color, glow }) => (
-  <div className={`relative overflow-hidden rounded-2xl p-5 border border-border bg-card hover:shadow-md transition-all duration-300 group`}>
-    <div className={`absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 blur-2xl pointer-events-none ${glow}`} />
-    <div className="relative z-10">
-      <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-4 ${color.bg}`}>
-        <Icon className={`w-5 h-5 ${color.text}`} />
+// Validated against the card surfaces in each theme (see dataviz palette check).
+const CHART = {
+  light: { line: "#4F63D8", grid: "#e6e9ef", axis: "#6b7280" },
+  dark: { line: "#7A8CF0", grid: "#232837", axis: "#8b93a7" },
+};
+
+const RANGES = [
+  { value: 7, label: "7d" },
+  { value: 30, label: "30d" },
+  { value: 90, label: "90d" },
+];
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+}
+
+function StatCard({ icon: Icon, label, value, hint, loading, live }) {
+  return (
+    <Card className="p-5">
+      <div className="flex items-center justify-between">
+        <p className="text-[13px] font-medium text-muted-foreground">{label}</p>
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+          <Icon className="w-4 h-4" />
+        </div>
       </div>
-      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-1">{label}</p>
-      <p className={`text-3xl font-black tracking-tight ${color.text}`}>{typeof value === "number" ? value.toLocaleString() : value}</p>
+      {loading ? (
+        <Skeleton className="mt-3 h-8 w-24" />
+      ) : (
+        <p className="mt-2 flex items-center gap-2.5 font-display text-[32px] font-semibold leading-none tracking-tight text-foreground tabular-nums">
+          {typeof value === "number" ? value.toLocaleString() : value}
+          {live && (
+            <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
+              {value > 0 && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60" />}
+              <span className={cn("relative inline-flex h-2.5 w-2.5 rounded-full", value > 0 ? "bg-success" : "bg-muted-foreground/40")} />
+            </span>
+          )}
+        </p>
+      )}
+      {hint && <p className="mt-2 text-xs text-muted-foreground">{hint}</p>}
+    </Card>
+  );
+}
+
+const ChartTooltip = ({ active, payload, label }) => {
+  if (!active || !payload?.length) return null;
+  return (
+    <div className="rounded-lg border border-border bg-popover px-3 py-2 shadow-pop">
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="text-sm font-semibold text-foreground tabular-nums">
+        {payload[0].value.toLocaleString()} <span className="font-normal text-muted-foreground">views</span>
+      </p>
     </div>
-    <div className={`absolute bottom-0 right-0 w-20 h-20 rounded-tl-full opacity-5 ${color.bg}`} />
-  </div>
-);
-
-const CustomTooltip = ({ active, payload, label }) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className="bg-card border border-border rounded-xl px-4 py-3 shadow-2xl">
-        <p className="text-muted-foreground text-xs mb-1">{label}</p>
-        <p className="text-foreground font-bold text-sm">{payload[0].value.toLocaleString()} <span className="text-muted-foreground font-normal">views</span></p>
-      </div>
-    );
-  }
-  return null;
+  );
 };
 
 export default function AnalyticsTab({
-  analyticsRangeDays,
-  setAnalyticsRangeDays,
-  loadAnalytics,
-  analyticsError,
-  totalViews,
-  uniqueVisitors,
-  liveVisitors,
-  analyticsLoading,
-  dailyViews,
-  topPages,
-  analyticsLastUpdated,
+  rangeDays, setRangeDays, onRefresh, refreshing, error, loading,
+  totalViews, uniqueVisitors, liveVisitors, dailyViews, topPages,
+  counts, recentMessages, onNavigate,
 }) {
-  return (
-    <div className="space-y-6 animate-fade-in">
-      {/* Header bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h3 className="text-base font-bold text-foreground">Site Analytics</h3>
-          <p className="text-sm text-muted-foreground mt-0.5">Traffic overview and page performance</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <select
-            value={analyticsRangeDays}
-            onChange={(e) => setAnalyticsRangeDays(Number(e.target.value))}
-            className="px-3 py-2 rounded-xl border border-border bg-card text-foreground text-sm outline-none cursor-pointer focus:border-primary/50 transition-colors"
-          >
-            <option value={7} className="bg-card text-foreground">Last 7 days</option>
-            <option value={30} className="bg-card text-foreground">Last 30 days</option>
-            <option value={90} className="bg-card text-foreground">Last 90 days</option>
-          </select>
-          <button
-            type="button"
-            onClick={loadAnalytics}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-card border border-border hover:bg-primary/10 hover:border-primary/30 text-muted-foreground hover:text-primary text-sm font-medium transition-all duration-200"
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            Refresh
-          </button>
-        </div>
-      </div>
+  const { theme } = useTheme();
+  const c = CHART[theme === "dark" ? "dark" : "light"];
+  const rangeViews = useMemo(() => dailyViews.reduce((sum, d) => sum + d.views, 0), [dailyViews]);
+  const maxPage = topPages[0]?.views || 1;
 
-      {analyticsError && (
-        <div className="rounded-xl border border-red-500/20 bg-red-500/8 p-4 text-sm text-red-400">
-          {analyticsError}
+  const contentLinks = [
+    { key: "projects", label: "Projects", value: counts.projects, icon: FolderKanban },
+    { key: "skills", label: "Skills", value: counts.skills, icon: Layers },
+    { key: "testimonials", label: "Testimonials", value: counts.testimonials, icon: MessageSquareQuote },
+    { key: "messages", label: "Unread messages", value: counts.unread, icon: Inbox, highlight: counts.unread > 0 },
+  ];
+
+  return (
+    <div>
+      <PageHeader
+        title={greeting()}
+        description="Here's how your portfolio is doing."
+        actions={
+          <>
+            <SegmentedControl options={RANGES} value={rangeDays} onChange={setRangeDays} />
+            <Button variant="secondary" onClick={onRefresh} aria-label="Refresh analytics" className="px-3">
+              <RefreshCw className={cn("w-4 h-4", refreshing && "animate-spin")} />
+              <span className="hidden sm:inline">Refresh</span>
+            </Button>
+          </>
+        }
+      />
+
+      {error && (
+        <div className="mb-6 flex items-start gap-3 rounded-xl border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+          <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+          <span>Couldn't load analytics: {error}</span>
         </div>
       )}
 
-      {/* Stat cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <StatCard
-          icon={Eye}
-          label="Total Page Views"
-          value={analyticsLoading ? "—" : totalViews}
-          color={{ bg: "bg-violet-500/15", text: "text-violet-500 dark:text-violet-400" }}
-          glow="bg-violet-500/10"
-        />
-        <StatCard
-          icon={Users}
-          label="Unique Visitors"
-          value={analyticsLoading ? "—" : uniqueVisitors}
-          color={{ bg: "bg-sky-500/15", text: "text-sky-500 dark:text-sky-400" }}
-          glow="bg-sky-500/10"
-        />
-        <StatCard
-          icon={Zap}
-          label="Live Active (5 min)"
-          value={analyticsLoading ? "—" : liveVisitors}
-          color={{ bg: "bg-emerald-500/15", text: "text-emerald-500 dark:text-emerald-400" }}
-          glow="bg-emerald-500/10"
-        />
+      {/* KPIs */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard icon={TrendingUp} label={`Views · last ${rangeDays} days`} value={rangeViews} loading={loading} hint="Page impressions in the selected range" />
+        <StatCard icon={Eye} label="All-time page views" value={totalViews} loading={loading} hint="Since tracking started" />
+        <StatCard icon={Users} label="Unique visitors" value={uniqueVisitors} loading={loading} hint="Distinct browsers, all time" />
+        <StatCard icon={Radio} label="Live now" value={liveVisitors} loading={loading} live hint="Active in the last 5 minutes" />
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Trend chart */}
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-          <div className="mb-5 flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-violet-500 dark:text-violet-400" />
-            <div>
-              <h4 className="text-sm font-bold text-foreground">Daily Traffic Trend</h4>
-              <p className="text-xs text-muted-foreground">Page impressions per day</p>
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader title="Traffic" description={`Daily page views over the last ${rangeDays} days`} />
+          <CardBody className="pt-0">
+            <div className="h-[260px]">
+              {loading ? (
+                <Skeleton className="h-full w-full rounded-lg" />
+              ) : dailyViews.length === 0 ? (
+                <div className="flex h-full flex-col items-center justify-center gap-2 text-sm text-muted-foreground">
+                  <BarChart3 className="w-6 h-6 opacity-50" />
+                  No visits recorded in this range yet
+                </div>
+              ) : (
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={dailyViews} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="viewsFill" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor={c.line} stopOpacity={0.22} />
+                        <stop offset="100%" stopColor={c.line} stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid vertical={false} stroke={c.grid} />
+                    <XAxis dataKey="label" stroke={c.axis} fontSize={11} tickLine={false} axisLine={false} minTickGap={24} dy={6} />
+                    <YAxis allowDecimals={false} stroke={c.axis} fontSize={11} tickLine={false} axisLine={false} width={44} />
+                    <Tooltip content={<ChartTooltip />} cursor={{ stroke: c.axis, strokeWidth: 1, strokeDasharray: "3 3" }} />
+                    <Area
+                      type="monotone"
+                      dataKey="views"
+                      stroke={c.line}
+                      strokeWidth={2}
+                      fill="url(#viewsFill)"
+                      dot={false}
+                      activeDot={{ r: 5, fill: c.line, stroke: theme === "dark" ? "#141821" : "#ffffff", strokeWidth: 2 }}
+                    />
+                  </AreaChart>
+                </ResponsiveContainer>
+              )}
             </div>
-          </div>
-          <div className="h-[240px]">
-            {analyticsLoading ? (
-              <div className="h-full flex items-center justify-center text-muted-foreground/40 text-sm animate-pulse">Loading chart...</div>
-            ) : dailyViews.length === 0 ? (
-              <div className="h-full flex items-center justify-center text-muted-foreground/40 text-sm">No data yet</div>
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={dailyViews} margin={{ top: 5, right: 5, left: -20, bottom: 5 }}>
-                  <defs>
-                    <linearGradient id="viewsGradient" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-muted/10" />
-                  <XAxis dataKey="label" stroke="currentColor" className="text-muted-foreground/40" fontSize={10} tickLine={false} axisLine={false} />
-                  <YAxis allowDecimals={false} stroke="currentColor" className="text-muted-foreground/40" fontSize={10} tickLine={false} axisLine={false} />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Area type="monotone" dataKey="views" stroke="#8b5cf6" strokeWidth={2.5} fill="url(#viewsGradient)" dot={false} activeDot={{ r: 5, fill: "#8b5cf6", strokeWidth: 0 }} />
-                </AreaChart>
-              </ResponsiveContainer>
-            )}
-          </div>
-        </div>
+          </CardBody>
+        </Card>
 
-        {/* Top pages chart */}
-        <div className="rounded-2xl border border-border bg-card p-5 shadow-sm">
-          <div className="mb-5">
-            <h4 className="text-sm font-bold text-foreground">Most Visited Pages</h4>
-            <p className="text-xs text-muted-foreground">Page views by URL path</p>
-          </div>
-          <div className="h-[240px]">
-            {analyticsLoading ? (
-              <div className="h-full flex items-center justify-center text-muted-foreground/40 text-sm animate-pulse">Loading chart...</div>
+        <Card>
+          <CardHeader title="Top pages" description="Most viewed paths in range" />
+          <CardBody className="pt-0">
+            {loading ? (
+              <div className="space-y-3">{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-8 w-full" />)}</div>
             ) : topPages.length === 0 ? (
-              <div className="h-full flex items-center justify-center text-muted-foreground/40 text-sm">No page visits recorded</div>
+              <p className="py-16 text-center text-sm text-muted-foreground">No page visits recorded</p>
             ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={topPages} margin={{ top: 5, right: 5, left: -20, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-muted/10" />
-                  <XAxis dataKey="path" stroke="currentColor" className="text-muted-foreground/40" fontSize={10} tickLine={false} axisLine={false} tickFormatter={(v) => v.length > 12 ? `${v.slice(0, 12)}...` : v} />
-                  <YAxis allowDecimals={false} stroke="currentColor" className="text-muted-foreground/40" fontSize={10} tickLine={false} axisLine={false} />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Bar dataKey="views" fill="#38bdf8" radius={[4, 4, 0, 0]} fillOpacity={0.8} />
-                </BarChart>
-              </ResponsiveContainer>
+              <ul className="space-y-2.5">
+                {topPages.map((p) => (
+                  <li key={p.path} className="group" title={`${p.path}: ${p.views.toLocaleString()} views`}>
+                    <div className="flex items-center justify-between gap-3 text-sm mb-1">
+                      <span className="truncate font-mono text-xs text-foreground">{p.path}</span>
+                      <span className="tabular-nums text-xs font-medium text-muted-foreground">{p.views.toLocaleString()}</span>
+                    </div>
+                    <div className="h-1.5 w-full rounded-full bg-muted overflow-hidden">
+                      <div className="h-full rounded-full transition-all duration-500" style={{ width: `${(p.views / maxPage) * 100}%`, background: c.line }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
             )}
-          </div>
-        </div>
+          </CardBody>
+        </Card>
+      </div>
+
+      {/* Content + inbox */}
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader title="Content" description="What's live on your portfolio" />
+          <CardBody className="pt-0">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              {contentLinks.map(({ key, label, value, icon: Icon, highlight }) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => onNavigate(key)}
+                  className={cn(
+                    "group rounded-xl border p-4 text-left transition-all hover:shadow-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    highlight ? "border-primary/30 bg-accent/60 hover:bg-accent" : "border-border bg-background/50 hover:bg-muted/60",
+                  )}
+                >
+                  <div className="flex items-center justify-between">
+                    <Icon className={cn("w-4 h-4", highlight ? "text-primary" : "text-muted-foreground")} />
+                    <ArrowUpRight className="w-3.5 h-3.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+                  </div>
+                  <p className="mt-3 font-display text-2xl font-semibold text-foreground tabular-nums">{value}</p>
+                  <p className="text-xs text-muted-foreground">{label}</p>
+                </button>
+              ))}
+            </div>
+          </CardBody>
+        </Card>
+
+        <Card>
+          <CardHeader
+            title="Recent messages"
+            actions={<Button variant="ghost" size="sm" onClick={() => onNavigate("messages")}>View all</Button>}
+          />
+          <CardBody className="pt-0">
+            {recentMessages.length === 0 ? (
+              <EmptyState icon={Inbox} title="Inbox zero" description="New inquiries will show up here." className="py-8 border-0 bg-transparent" />
+            ) : (
+              <ul className="-mx-2 space-y-0.5">
+                {recentMessages.map((m) => (
+                  <li key={m.id}>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate("messages")}
+                      className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-muted transition-colors"
+                    >
+                      <Avatar name={m.name || "?"} size="sm" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <p className={cn("text-sm truncate", m.read ? "text-foreground" : "font-semibold text-foreground")}>{m.name || "Unknown"}</p>
+                          {!m.read && <Badge tone="primary">New</Badge>}
+                        </div>
+                        <p className="text-xs text-muted-foreground truncate">{m.message}</p>
+                      </div>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardBody>
+        </Card>
       </div>
     </div>
   );

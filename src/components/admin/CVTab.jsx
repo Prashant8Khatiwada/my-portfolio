@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { FileText, Download, Eye, ChevronDown, ChevronUp } from "lucide-react";
+import { Download, Eye, ChevronDown, Loader2 } from "lucide-react";
+import { Button, Card, Field, Input, PageHeader, Switch, Textarea } from "./adminUI";
+import { cn } from "../../lib/utils";
 import { PDFViewer, pdf } from "@react-pdf/renderer";
 import CVPdfDocument, { loadCvFonts } from "./CVPdfDocument";
 import { CV_PRESETS } from "./cvPresets";
@@ -38,37 +40,21 @@ function fromPortfolio({ profile, timeline, projects, skills }) {
   };
 }
 
-function Toggle({ label, checked, onChange }) {
-  return (
-    <label className="flex items-center justify-between gap-3 cursor-pointer py-1.5">
-      <span className="text-sm text-foreground">{label}</span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={checked}
-        onClick={() => onChange(!checked)}
-        className={`relative w-9 h-5 rounded-full transition-colors duration-200 flex-shrink-0 ${checked ? "bg-primary" : "bg-muted"}`}
-      >
-        <span className={`absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform duration-200 ${checked ? "translate-x-4" : "translate-x-0"}`} />
-      </button>
-    </label>
-  );
-}
-
 function SettingsSection({ title, children, defaultOpen = true }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className="border border-border rounded-xl overflow-hidden">
+    <Card className="overflow-hidden">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
-        className="w-full flex items-center justify-between px-4 py-3 bg-muted/40 hover:bg-muted/60 transition-colors text-sm font-semibold text-foreground"
+        aria-expanded={open}
+        className="w-full flex items-center justify-between px-4 py-3 hover:bg-muted/50 transition-colors text-sm font-semibold text-foreground"
       >
         {title}
-        {open ? <ChevronUp className="w-3.5 h-3.5 text-muted-foreground" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />}
+        <ChevronDown className={cn("w-4 h-4 text-muted-foreground transition-transform", open && "rotate-180")} />
       </button>
-      {open && <div className="px-4 pb-3 pt-1 space-y-0.5 bg-card">{children}</div>}
-    </div>
+      {open && <div className="px-4 pb-4 pt-1 space-y-1">{children}</div>}
+    </Card>
   );
 }
 
@@ -104,89 +90,83 @@ export default function CVTab({ profile, skills = [], timeline = [], projects = 
     }
   };
 
-  const inputCls =
-    "w-full bg-muted/40 border border-border rounded-lg px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground/50 outline-none focus:ring-2 focus:ring-primary/20 transition-all";
-  const labelCls = "text-[10px] uppercase tracking-widest font-semibold text-muted-foreground/60 mb-1 block";
-
   return (
-    <div className="flex flex-col lg:flex-row gap-6 lg:h-[calc(100vh-140px)] lg:overflow-hidden">
-      {/* Settings */}
-      <div className="lg:w-80 xl:w-96 flex-shrink-0 space-y-4 lg:h-full lg:overflow-y-auto pr-2 pb-6">
-        <div className="flex items-center gap-2 pb-3 border-b border-border sticky top-0 bg-background z-10">
-          <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-            <FileText className="w-4 h-4 text-primary" />
-          </div>
-          <div>
-            <h2 className="text-sm font-bold text-foreground">CV Generator</h2>
-            <p className="text-[10px] text-muted-foreground/60">ATS-optimised resume</p>
-          </div>
-          <button
-            onClick={download}
-            disabled={fontState !== "ready" || downloading}
-            className="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90 transition-all shadow-sm disabled:opacity-50"
-          >
-            <Download className="w-3 h-3" /> {downloading ? "Saving…" : "PDF"}
-          </button>
-        </div>
-
-        <SettingsSection title="Target role">
-          <div className="grid grid-cols-2 gap-2 pt-2">
-            {ROLES.map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setRole(key)}
-                className={`py-2 px-1 rounded-lg border text-xs font-semibold transition-all ${
-                  role === key ? "border-primary bg-primary/10 text-primary" : "border-border bg-muted/40 text-muted-foreground hover:bg-muted"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <p className="text-[10px] text-muted-foreground/50 pt-2">
-            {role === "portfolio" ? "Experience, featured projects and skills from the admin tables." : `Content from ${cv.fileName}. Edit it in cvPresets.js.`}
-          </p>
-        </SettingsSection>
-
-        <SettingsSection title="Sections">
-          {SECTIONS.map(([key, label]) => (
-            <Toggle key={key} label={label} checked={sections[key] !== false} onChange={(v) => setSections((s) => ({ ...s, [key]: v }))} />
-          ))}
-        </SettingsSection>
-
-        <SettingsSection title="Tailor for a job post">
-          <div className="space-y-3 pt-1">
-            <div>
-              <label className={labelCls}>Title override</label>
-              <input className={inputCls} type="text" placeholder={cv.title} value={titleOverride} onChange={(e) => setTitleOverride(e.target.value)} />
+    <div>
+      <PageHeader
+        title="CV Generator"
+        description="Export an ATS-friendly resume tailored to the role you're applying for."
+        actions={
+          <Button icon={Download} onClick={download} loading={downloading} disabled={fontState !== "ready"}>
+            Download PDF
+          </Button>
+        }
+      />
+      <div className="flex flex-col lg:flex-row gap-6 lg:h-[calc(100vh-230px)] lg:min-h-[600px]">
+        {/* Settings */}
+        <div className="lg:w-80 xl:w-96 flex-shrink-0 space-y-4 lg:h-full lg:overflow-y-auto admin-scroll lg:pr-1">
+          <SettingsSection title="Target role">
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              {ROLES.map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setRole(key)}
+                  aria-pressed={role === key}
+                  className={cn(
+                    "rounded-lg border px-2 py-2 text-xs font-medium transition-colors",
+                    role === key ? "border-primary bg-accent text-accent-foreground ring-2 ring-primary/15" : "border-border text-muted-foreground hover:bg-muted hover:text-foreground",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
-            <div>
-              <label className={labelCls}>Profile override</label>
-              <textarea className={`${inputCls} resize-none`} rows={5} placeholder="Leave empty to use the role's profile" value={profileOverride} onChange={(e) => setProfileOverride(e.target.value)} />
-            </div>
-          </div>
-        </SettingsSection>
-      </div>
-
-      {/* Preview */}
-      <div className="flex-1 min-w-0 lg:h-full flex flex-col">
-        <div className="flex items-center justify-between gap-3 pb-3 border-b border-border mb-5 w-full px-1">
-          <p className="text-xs text-muted-foreground flex items-center gap-1.5">
-            <Eye className="w-3.5 h-3.5" /> Live Preview — {cv.fileName}
-          </p>
-        </div>
-        <div className="flex-1 w-full rounded-xl overflow-hidden border border-border shadow-2xl min-h-[600px] bg-card flex items-center justify-center">
-          {fontState === "ready" ? (
-            <PDFViewer width="100%" height="100%" style={{ border: "none" }}>
-              <CVPdfDocument cv={cv} sections={sections} />
-            </PDFViewer>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              {fontState === "error" ? "Could not load fonts from /fonts. Check public/fonts is deployed." : "Loading fonts…"}
+            <p className="text-xs text-muted-foreground pt-2">
+              {role === "portfolio" ? "Experience, featured projects and skills from your admin content." : `Content from ${cv.fileName}. Edit it in cvPresets.js.`}
             </p>
-          )}
+          </SettingsSection>
+
+          <SettingsSection title="Sections">
+            <div className="divide-y divide-border">
+              {SECTIONS.map(([key, label]) => (
+                <Switch key={key} className="py-2.5" label={label} checked={sections[key] !== false} onChange={(v) => setSections((s) => ({ ...s, [key]: v }))} />
+              ))}
+            </div>
+          </SettingsSection>
+
+          <SettingsSection title="Tailor for a job post">
+            <div className="space-y-4 pt-1">
+              <Field label="Title override">
+                <Input type="text" placeholder={cv.title} value={titleOverride} onChange={(e) => setTitleOverride(e.target.value)} />
+              </Field>
+              <Field label="Profile override" hint="Leave empty to use the role's profile.">
+                <Textarea rows={6} value={profileOverride} onChange={(e) => setProfileOverride(e.target.value)} />
+              </Field>
+            </div>
+          </SettingsSection>
         </div>
+
+        {/* Preview */}
+        <Card className="flex-1 min-w-0 lg:h-full flex flex-col overflow-hidden">
+          <div className="flex items-center gap-2 border-b border-border px-4 py-3 text-xs text-muted-foreground">
+            <Eye className="w-4 h-4" />
+            <span className="font-medium text-foreground">Live preview</span>
+            <span className="truncate">· {cv.fileName}</span>
+          </div>
+          <div className="flex-1 min-h-[600px] bg-muted/50 flex items-center justify-center">
+            {fontState === "ready" ? (
+              <PDFViewer width="100%" height="100%" style={{ border: "none" }}>
+                <CVPdfDocument cv={cv} sections={sections} />
+              </PDFViewer>
+            ) : fontState === "error" ? (
+              <p className="text-sm text-destructive px-6 text-center">Could not load fonts from /fonts. Check public/fonts is deployed.</p>
+            ) : (
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="w-4 h-4 animate-spin" /> Preparing preview…
+              </div>
+            )}
+          </div>
+        </Card>
       </div>
     </div>
   );
